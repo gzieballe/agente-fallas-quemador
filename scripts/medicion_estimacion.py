@@ -1,4 +1,4 @@
-"""Medición de la sección 8 de especificacion_estimacion.md v1.0.
+"""Medición de la sección 8 de especificacion_estimacion.md v1.1.
 
     python scripts/medicion_estimacion.py
 
@@ -8,6 +8,12 @@ misma secuencia de excitación fija: subir la carga 30 s desde t = 60 s y un esc
 Es una secuencia fija, no una búsqueda, y no usa escenarios reservados.
 
 Escribe resultados/medicion_estimacion.md y figuras/estimacion_theta.png y .pdf.
+
+Incluye un diagnóstico pedido por Guillermo, el efecto de que tau_F aprenda poco sobre la
+estimación de theta. En el episodio 0 de cada escenario, con y sin excitación (sin acciones y con
+eta = 0), compara la creencia de la cadena del oxígeno cuando su entrada usa los caudales de las
+medianas de tau_F y tau_A (el estimador) con la que se obtiene usando los caudales simulados con
+los tau_F y tau_A verdaderos (una referencia que el agente no tiene).
 Un parámetro se considera concentrado cuando el punto más probable de su marginal tiene al menos
 0,9 de probabilidad (decisión 3 de Guillermo). No concentrarse individualmente en tau_H y tau_M
 no se considera falla.
@@ -33,7 +39,9 @@ from caldera.ambiente import cargar_parametros_ambiente  # noqa: E402
 from caldera.episodio import Accion, Sesgos, avanzar, iniciar_episodio  # noqa: E402
 from caldera.escenarios import escenarios_de_desarrollo, generar_escenario  # noqa: E402
 from caldera.estimacion import (  # noqa: E402
-    actualizar, cargar_parametros_estimacion, creencia_inicial, marginales, medianas, nuevo_episodio,
+    actualizar, bloque_de, cadenas_de_un_punto, cargar_parametros_estimacion, creencia_inicial,
+    entrada_oxigeno, estado_nominal, intervalo_central, marginales, medianas, nuevo_episodio,
+    simular_caudales,
 )
 
 A = Accion
@@ -79,6 +87,47 @@ def correr_escenario(amb, pe, i):
     return verdaderos(esc), filas, np.array(marg_theta), tiempos
 
 
+def diagnostico_tau_F(amb, pe, i, excitacion: bool):
+    """Episodio 0 del escenario i, con la entrada del oxígeno de las medianas y con la de los
+    caudales verdaderos. Devuelve, para cada variante, la probabilidad máxima de tau_F, el error
+    relativo de la mediana de theta, su probabilidad máxima y si theta_ef cae en el intervalo de 90 %."""
+    import dataclasses
+
+    esc = generar_escenario(amb, i, episodio=0)
+    if not excitacion:
+        esc = dataclasses.replace(esc, eta=np.zeros_like(esc.eta))
+    acciones = EXCITACION if excitacion else []
+    p = esc.planta
+    referencia = cadenas_de_un_punto(pe, p.tau_F, p.tau_A, p.tau_H, p.n, p.tau_M)
+    salida = {}
+    for variante in ("medianas", "verdaderos"):
+        c = creencia_inicial(pe)
+        estado_ref = estado_nominal(pe, referencia)
+        e = iniciar_episodio(esc, amb, Sesgos())
+        for accion in acciones + [NP] * (amb.N_decisiones - len(acciones)):
+            e, obs = avanzar(e, accion, esc, amb)
+            entrada = None
+            if variante == "verdaderos":
+                b = bloque_de(obs)
+                F, A = simular_caudales(referencia, estado_ref, b, pe)
+                L = len(b.C_F)
+                entrada = entrada_oxigeno(F[:L, 0], A[:L, 0], b.c, pe)
+                estado_ref = dataclasses.replace(estado_ref, F=F[L], A=A[L])
+            c = actualizar(c, obs, pe, entrada_O2=entrada)
+            if e.terminado:
+                break
+        m, med = marginales(c, pe), medianas(c, pe)
+        bajo, alto = intervalo_central(m.theta, pe.theta, geometrico=True)
+        salida[variante] = {
+            "pmax_tau_F": float(m.tau_F.max()),
+            "error_theta": (med.theta_est - p.theta_efectivo) / p.theta_efectivo,
+            "pmax_theta": float(m.theta.max()),
+            "dentro": bajo <= p.theta_efectivo <= alto,
+            "error_tau_F": (med.tau_F_est - p.tau_F) / p.tau_F,
+        }
+    return salida
+
+
 def primer_episodio_concentrado(filas, p):
     for j, f in enumerate(filas):
         if f["pmax"][p] >= UMBRAL:
@@ -121,7 +170,9 @@ def main() -> None:
     resultados = {i: correr_escenario(amb, pe, i) for i in indices}
     tiempos = np.concatenate([r[3] for r in resultados.values()])
 
-    L = ["# Medición de la sección 8 (especificacion_estimacion.md v1.0)\n",
+    diagnostico = {(i, x): diagnostico_tau_F(amb, pe, i, x) for i in indices for x in (True, False)}
+
+    L = ["# Medición de la sección 8 (especificacion_estimacion.md v1.1)\n",
          f"Generado por `scripts/medicion_estimacion.py`. Python {platform.python_version()}, numpy {np.__version__}. "
          f"Escenarios de desarrollo {', '.join(map(str, indices))}, episodios 0 a {N_EPISODIOS - 1} de cada uno, "
          "con la excitación fija de la sección 8 y la creencia conservada entre episodios. "
@@ -152,6 +203,20 @@ def main() -> None:
             L.append(f"| {j + 1} | " + " | ".join(f"{coma(100 * f['error'][p], '+.0f')} % ({coma(f['pmax'][p], '.2f')})"
                                                   for p in PARAMETROS) + f" | {coma(100 * f['suma_HM'], '+.0f')} % |")
         L.append("")
+    L.append("## Efecto de que tau_F aprenda poco sobre la estimación de theta\n")
+    L.append("Episodio 0 de cada escenario. La entrada de la cadena del oxígeno se calcula con los caudales de las medianas "
+             "de $\\tau_F$ y $\\tau_A$ (el estimador) o con los caudales simulados con sus valores verdaderos (referencia que "
+             "el agente no tiene). Sin excitación significa sin acciones del agente y con $\\eta = 0$, con ruido. "
+             "Entre paréntesis, la probabilidad del punto más probable; *dentro* indica si $\\theta_{\\mathrm{ef}}$ cae en el "
+             "intervalo central de 90 %.\n")
+    L.append("| Escenario | Condición | $\\hat\\tau_F$, error | $\\hat\\theta$ con medianas | $\\hat\\theta$ con verdaderos |")
+    L.append("|---|---|---|---|---|")
+    for (i, x), d in diagnostico.items():
+        m, v = d["medianas"], d["verdaderos"]
+        L.append(f"| {i} | {'con' if x else 'sin'} excitación | {coma(100 * m['error_tau_F'], '+.0f')} % ({coma(m['pmax_tau_F'], '.2f')}) | "
+                 f"{coma(100 * m['error_theta'], '+.0f')} % ({coma(m['pmax_theta'], '.2f')}), {'dentro' if m['dentro'] else 'fuera'} | "
+                 f"{coma(100 * v['error_theta'], '+.0f')} % ({coma(v['pmax_theta'], '.2f')}), {'dentro' if v['dentro'] else 'fuera'} |")
+    L.append("")
     L.append("## Figura\n")
     L.append("`figuras/estimacion_theta.png` muestra la marginal de $\\theta$ al final de cada episodio en los cinco escenarios.\n")
 

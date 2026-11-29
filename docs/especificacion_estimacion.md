@@ -156,7 +156,7 @@ Se amplía además la regla 5 de `docs/notacion.md`. El sombrero marca las magni
 
 1. El agente conoce el modelo de la planta, las desviaciones del ruido y el modelo de la fluctuación de carga. Solo desconoce los valores de los parámetros. La estimación de la cadena del oxígeno se apoya en el modelo de las cadenas de caudal y no en sus mediciones, lo que en una caldera real sería una debilidad si ese modelo no fuera exacto. Las mediciones de caudal se siguen usando para estimar $\tau_F$ y $\tau_A$.
 2. La entrada de la cadena del oxígeno se calcula con las medianas de $\tau_F$ y $\tau_A$, no con sus valores verdaderos ni con toda su distribución. Si esas medianas están lejos del valor verdadero, el error se traslada a la estimación de $\tau_H$, $\theta$ y $\tau_M$.
-3. $\tau_H$ y $\tau_M$ son bloques en serie y pueden no distinguirse por separado. Se espera identificar bien su suma y $\theta$.
+3. $\tau_H$ y $\tau_M$ son bloques en serie y pueden no distinguirse por separado. Se espera identificar bien su suma y $\theta$. La medición de la sección 8 muestra además que la creencia puede concentrarse, con probabilidad cercana a uno, en valores errados de $\tau_H$ y $\tau_M$ (errores de hasta 48 % en $\tau_H$ y 19 % en $\tau_M$, y de hasta 23 % en su suma). Es sobreconfianza del filtro, que no se prueba.
 4. La precisión está limitada por la resolución de la grilla.
 5. Las tres cadenas se tratan como independientes y la creencia conjunta es el producto de las tres.
 6. Se planifica con las medianas (equivalencia cierta). En los primeros episodios de cada escenario, cuando la creencia es amplia, el agente planifica con un modelo que puede estar lejos del real.
