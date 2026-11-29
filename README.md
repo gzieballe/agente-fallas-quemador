@@ -105,7 +105,9 @@ El controlador calcula la razón deseada $\lambda_{\mathrm{sp},k}$ con el aire e
 
 ### Fluctuación exógena de la carga
 
-Tres realizaciones de $\eta_k$ de los tres primeros escenarios de desarrollo, en la escala de 0 a 1 de Pellegrinetti y Bentsman (1996), para compararlas con su fig. 6 (P§10, medición 4). Parten de $\eta_0 = 0$ y varían con constante de tiempo $\tau_D = 133$ s y desviación estacionaria $0{,}75\,\sigma_D = 0{,}024$.
+Tres realizaciones de $\eta_k$ de los tres primeros escenarios de desarrollo, en la escala de 0 a 1 de Pellegrinetti y Bentsman (1996) (P§10, medición 4). Parten de $\eta_0 = 0$ y varían con constante de tiempo $\tau_D = 133$ s y desviación estacionaria $0{,}75\,\sigma_D = 0{,}024$.
+
+La comparación con la fig. 6 de Pellegrinetti y Bentsman (1996) no es informativa, porque esa figura muestra las entradas PRBS aplicadas durante la identificación y no fluctuaciones naturales de la carga. La implementación de $\eta_k$ queda verificada por las pruebas 6 y 7 de P§11, y su magnitud depende del supuesto 9 de P§13.
 
 ![Fluctuación exógena de la carga](figuras/fluctuacion_carga.png)
 
@@ -238,12 +240,12 @@ Los episodios duran 900 s en las pruebas 5, 6 y 10, y 1500 s en las 7, 8, 9 y 12
 | 2 | Reproducibilidad | `test_episodio.py::test_02_reproducibilidad` | Aprobada |
 | 3 | Independencia de flujos | `test_escenarios.py::test_03_independencia_de_flujos` | Aprobada |
 | 4 | Parámetros sorteados | `test_escenarios.py::test_04_parametros_sorteados` | Aprobada, 10.000 sorteos |
-| 5 | Ruido de medición | `test_escenarios.py::test_05_ruido_de_medicion` | Aprobada, $10^6$ muestras |
+| 5 | Ruido de medición | `test_escenarios.py::test_05_ruido_de_medicion` | Aprobada, $10^6$ muestras, media dentro de $4\sigma/\sqrt{N}$ |
 | 6 | Fluctuación, implementación | `test_escenarios.py::test_06_fluctuacion_implementacion` | Aprobada, $10^7$ pasos |
 | 7 | Fluctuación, derivación | `test_ambiente.py::test_07_fluctuacion_derivacion` | Aprobada, 4000 realizaciones del filtro continuo con paso de 0,05 s |
 | 8 | Recorte de la demanda | `test_episodio.py::test_08_recorte_de_la_demanda` | Aprobada |
 | 9 | Rampas | `test_episodio.py::test_09_rampas` | Aprobada, cambio por paso igual a $\bar r_D\,\Delta t$ con error menor que $10^{-12}$ |
-| 10 | Escalones de gas | `test_episodio.py::test_10_escalones_de_gas` | Aprobada |
+| 10 | Escalones de gas | `test_episodio.py::test_10_escalones_de_gas` | Aprobada. Dentro de un episodio $\lvert c_k \rvert$ llega a lo más a 0,05 (P§3.1 y supuesto 12) |
 | 11 | Dámper | `test_episodio.py::test_11_damper` | Aprobada |
 | 12 | Sesgos | `test_episodio.py::test_12_sesgos` | Aprobada |
 | 13 | Observación | `test_episodio.py::test_13_observacion` | Aprobada |
@@ -252,7 +254,7 @@ Los episodios duran 900 s en las pruebas 5, 6 y 10, y 1500 s en las 7, 8, 9 y 12
 | 16 | Determinismo de la clasificación | `test_evaluador.py::test_16_determinismo_de_la_clasificacion` | Aprobada, con escalones de gas de 0,20 fuera del menú |
 | 17 | División | `test_escenarios.py::test_17_division` | Aprobada |
 
-En la prueba 5 el criterio de la media es de $3\sigma$ y falla por azar en cerca de 0,8 % de las semillas. Con la semilla 5, probada primero, $\varepsilon_{kM}$ dio $-3{,}01\sigma$, y se usa la semilla 0. La prueba no usa ningún escenario.
+En la prueba 5, por decisión de Guillermo, el criterio de la media se amplió de $3\sigma/\sqrt{N}$ a $4\sigma/\sqrt{N}$, con la semilla 5. Con $3\sigma$ la prueba fallaba por azar en cerca de 0,8 % de las semillas, y con la semilla 5 $\varepsilon_{kM}$ dio $-3{,}01\sigma$. La prueba no usa ningún escenario.
 
 ## Decisiones de implementación aprobadas antes de escribir código
 
@@ -284,3 +286,4 @@ En la prueba 5 el criterio de la media es de $3\sigma$ y falla por azar en cerca
 18. **Escenarios reservados en las pruebas.** Las pruebas 3 y 17 generan todos los escenarios, pero solo comparan igualdad y nunca muestran sus valores. Fuera de esas pruebas, `generar_escenario` rechaza un índice reservado.
 19. **Ruido en las mediciones.** $\varepsilon_{kF}$, $\varepsilon_{kA}$ y $\varepsilon_{kM}$ son campos de `Perturbaciones` con valor neutro 0, que solo usa `medir`. Con $\varepsilon = 0$ las operaciones de punto flotante son idénticas a las anteriores.
 20. **Rango de $\tau_M$.** Va en `[escenarios]` y no en `[rangos]`, para no cambiar el criterio de la prueba existente `test_rangos_se_cargan_aparte`.
+21. **Falla sin perturbaciones del agente.** El evaluador simula también el conjunto vacío. Si con todos los tipos neutralizados hay falla, la firma es $\{\varnothing\}$ y se marca `falla_sin_perturbaciones`, en lugar de declarar mínimo a cada tipo suelto. Caso no previsto en P§7.3, aprobado por Guillermo.

@@ -3,8 +3,10 @@
     python scripts/figura_fluctuacion.py
 
 Tres realizaciones de eta_k durante 600 s, de los tres primeros escenarios de desarrollo, en la
-escala de 0 a 1 de Pellegrinetti y Bentsman (1996), es decir 0,75 eta_k, para compararlas con
-su fig. 6. Genera figuras/fluctuacion_carga.png y .pdf. Los textos siguen docs/notacion.md.
+escala de 0 a 1 de Pellegrinetti y Bentsman (1996), es decir 0,75 eta_k. La comparación con su
+fig. 6 no es informativa, porque esa figura muestra las entradas PRBS de la identificación; la
+implementación se verifica con las pruebas 6 y 7. Genera figuras/fluctuacion_carga.png y .pdf.
+Los textos siguen docs/notacion.md.
 """
 
 from __future__ import annotations
