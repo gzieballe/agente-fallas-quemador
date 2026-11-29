@@ -1,8 +1,10 @@
 # Especificación del agente, las líneas base y el protocolo experimental
 
-Versión 1.0 · Guillermo Zieballe Jarpa · Proyecto semestral 2026, agente de búsqueda de fallas en un controlador de quemador
+Versión 1.1 · Guillermo Zieballe Jarpa · Proyecto semestral 2026, agente de búsqueda de fallas en un controlador de quemador
 
-Este documento especifica el agente MCTS, la búsqueda voraz, el muestreo aleatorio, el presupuesto, el ajuste, el congelamiento, las trazas, el modo de demostración, la verificación de los límites de actuación y las hipótesis. Complementa a `docs/especificacion_planta.md` v1.2, `docs/especificacion_controlador.md` v1.1, `docs/especificacion_perturbaciones.md` v1.2 y `docs/especificacion_estimacion.md` v1.1, que siguen vigentes. La notación sigue `docs/notacion.md`, y la sección 14 lista los símbolos nuevos.
+> **Cambios en la versión 1.1.** Por el tiempo disponible no hay ajuste. $K = 6$ y $J = 1$ se fijan antes de cualquier búsqueda, con igual costo de planificación por decisión (sección 8). La corrida final se hace primero en los 15 escenarios reservados, donde se contrastan las hipótesis, y después, con la misma configuración, en los 35 de desarrollo como replicación, que no entra en las pruebas de hipótesis y se reporta como parcial si el tiempo no alcanza. La etiqueta `agentecongelado` deja de ser necesaria, porque todo queda congelado en `entornocongelado` (sección 9). Se ajustan en consecuencia las secciones 1, 5, 6, 15, 18 y 19. Decidido por Guillermo el 29 de noviembre de 2026, antes de cualquier búsqueda.
+
+Este documento especifica el agente MCTS, la búsqueda voraz, el muestreo aleatorio, el presupuesto, la configuración, el congelamiento, las trazas, el modo de demostración, la verificación de los límites de actuación y las hipótesis. Complementa a `docs/especificacion_planta.md` v1.2, `docs/especificacion_controlador.md` v1.1, `docs/especificacion_perturbaciones.md` v1.2 y `docs/especificacion_estimacion.md` v1.1, que siguen vigentes. La notación sigue `docs/notacion.md`, y la sección 14 lista los símbolos nuevos.
 
 Todo lo que define este documento queda sujeto a la sección "Validez de la evaluación" de `CLAUDE.md`.
 
@@ -10,7 +12,7 @@ Todo lo que define este documento queda sujeto a la sección "Validez de la eval
 
 ## 1. Propósito y alcance
 
-Se implementan los tres métodos de búsqueda, el ciclo que juega un escenario completo con un presupuesto, el protocolo de ajuste y evaluación, las trazas, el modo de demostración y el verificador de límites. No se corre ninguna búsqueda sobre escenarios hasta la primera etiqueta de la sección 9.
+Se implementan los tres métodos de búsqueda, el ciclo que juega un escenario completo con un presupuesto, el protocolo de evaluación, las trazas, el modo de demostración y el verificador de límites. No se corre ninguna búsqueda sobre escenarios hasta la etiqueta `entornocongelado` de la sección 9.
 
 ---
 
@@ -90,7 +92,7 @@ En cada instante de decisión se repite $K$ veces el ciclo de selección, expans
 | Decisión inicial | Los tres sesgos son tres niveles del árbol, $b_F$, $b_A$ y $b_M$, de 5 opciones cada uno, seguidos de la primera acción |
 | $C_{\mathrm{p}}$ | $1/\sqrt{2}$, fijo |
 | $T_{\mathrm{hor}}$ | 120 s, fijo |
-| $K$ | Se ajusta entre 5 y 20 (sección 8) |
+| $K$ | 6, fijo (sección 8) |
 
 ---
 
@@ -99,7 +101,7 @@ En cada instante de decisión se repite $K$ veces el ciclo de selección, expans
 1. En cada instante de decisión, para cada acción disponible, simula en su copia la acción durante 10 s y luego "no perturbar" hasta completar $T_{\mathrm{hor}}$. Repite $J$ veces con ruido y fluctuación sorteados de nuevo y promedia la recompensa de la sección 3.
 2. Aplica la acción con mayor promedio. Empates al azar con el flujo del método.
 3. En $t = 0$ elige los sesgos uno por uno, $b_F$ con los otros en cero, luego $b_A$ con el $b_F$ elegido y por último $b_M$, evaluando cada nivel de la misma forma.
-4. $T_{\mathrm{hor}} = 120$ s, fijo. $J$ se ajusta entre 1 y 4 (sección 8).
+4. $T_{\mathrm{hor}} = 120$ s, fijo. $J = 1$, fijo (sección 8).
 
 ---
 
@@ -111,29 +113,34 @@ En cada instante de decisión se repite $K$ veces el ciclo de selección, expans
 
 ---
 
-## 8. Ajuste y corrida final
+## 8. Configuración y corrida final
 
 ### 8.1 Orden
 
 1. Implementación y pruebas, sin búsquedas sobre escenarios.
 2. Registro de las hipótesis de la sección 13 en `docs/cambios_respecto_al_avance.md`.
-3. Primera etiqueta, entorno congelado (sección 9).
-4. Ajuste con los 35 escenarios de desarrollo.
-5. Segunda etiqueta, agente congelado (sección 9).
-6. Corrida final con los 15 escenarios reservados, una sola vez.
+3. Etiqueta `entornocongelado` (sección 9).
+4. Corrida final con los 15 escenarios reservados, una sola vez.
+5. Replicación con los 35 escenarios de desarrollo.
 
-### 8.2 Ajuste
+### 8.2 Configuración sin ajuste
 
-| Método | Parámetro | Valores |
+No hay ajuste. $K$ y $J$ se fijan antes de cualquier búsqueda, con igual costo de planificación por decisión.
+
+| Método | Parámetro | Valor |
 |---|---|---|
-| MCTS | $K$ | 5 y 20 |
-| Búsqueda voraz | $J$ | 1 y 4 |
+| MCTS | $K$ | 6 |
+| Búsqueda voraz | $J$ | 1 |
 
-Para cada método se corren sus dos configuraciones en los 35 escenarios de desarrollo con el presupuesto completo. Se elige la configuración con más fallas distintas en promedio. En caso de empate, la de menor mediana de pasos hasta la primera falla. El muestreo aleatorio no se ajusta.
+Con $K = 6$, MCTS simula seis trayectorias de $T_{\mathrm{hor}}$ por decisión. Con $J = 1$, la búsqueda voraz simula una trayectoria de $T_{\mathrm{hor}}$ por cada acción disponible, que son a lo más seis. El muestreo aleatorio no tiene parámetros.
 
 ### 8.3 Corrida final
 
-Los tres métodos, con la configuración elegida, en los 15 escenarios reservados. Si sobra tiempo después de la corrida final, la configuración elegida puede correrse también en los escenarios de desarrollo como resultado descriptivo, nunca para las pruebas de hipótesis.
+Los tres métodos, con la configuración de la sección 8.2, en los 15 escenarios reservados. Las hipótesis de la sección 13 se contrastan solo con estos resultados.
+
+### 8.4 Replicación
+
+Después de la corrida final, con la misma configuración, los tres métodos se corren en los 35 escenarios de desarrollo. Se reporta como replicación y no entra en las pruebas de hipótesis. Si el tiempo no alcanza, la replicación se reporta como parcial, indicando qué escenarios se corrieron.
 
 ---
 
@@ -141,11 +148,10 @@ Los tres métodos, con la configuración elegida, en los 15 escenarios reservado
 
 | Etiqueta | Cuándo | Qué congela |
 |---|---|---|
-| `entornocongelado` | Antes de la primera búsqueda sobre escenarios | Planta, controlador, menú, rangos, escenarios, división, semillas, definición de falla distinta, estimador, los tres métodos con sus grillas de ajuste, las hipótesis y este protocolo |
-| `agentecongelado` | Después del ajuste y antes de la corrida final | Los valores elegidos de $K$ y $J$ |
+| `entornocongelado` | Antes de la primera búsqueda sobre escenarios | Planta, controlador, menú, rangos, escenarios, división, semillas, definición de falla distinta, estimador, los tres métodos con sus valores de $K$ y $J$, las hipótesis y este protocolo |
 | `resultadosfinales` | Al terminar la corrida final y la clasificación del evaluador | No congela nada. Marca el commit que contiene las trazas y la tabla principal que se entregan, para que el comando de reproducción apunte a una versión inequívoca |
 
-Las tres las autoriza Guillermo. Claude Code no las crea por su cuenta.
+Las dos las autoriza Guillermo. Claude Code no las crea por su cuenta.
 
 ---
 
@@ -207,8 +213,8 @@ $J$, $T_{\mathrm{hor}}$ y $C_{\mathrm{p}}$ se eligieron para no chocar con $M_k$
 
 Con pruebas sintéticas y sin búsquedas sobre escenarios, o con un único episodio de un escenario de desarrollo con presupuesto reducido usado solo para medir tiempo.
 
-1. Tiempo por decisión de MCTS con $K = 5$ y $K = 20$, y de la voraz con $J = 1$ y $J = 4$, separando simulación y lógica.
-2. Proyección del tiempo del ajuste y de la corrida final con los 2 núcleos disponibles.
+1. Tiempo por decisión de MCTS con $K = 6$ y de la voraz con $J = 1$, separando simulación y lógica.
+2. Proyección del tiempo de la corrida final y de la replicación con los 2 núcleos disponibles.
 3. Tiempo de un episodio en el modo de demostración.
 
 Si la proyección no cabe en el tiempo disponible, se reporta a Guillermo antes de la etiqueta, y él decide.
@@ -255,9 +261,9 @@ Los criterios se fijan antes de implementar. Si alguno no se cumple, se reporta 
 3. $T_{\mathrm{hor}} = 120$ s. Los métodos no planifican más allá de 2 minutos, así que no anticipan procesos más lentos, como la saturación de la corrección integral.
 4. La regla de novedad es una aproximación. Contener una firma conocida no garantiza repetir esa falla.
 5. Se planifica con la estimación puntual (equivalencia cierta).
-6. El ajuste explora solo dos valores por método.
+6. No hay ajuste. $K$ y $J$ se fijan sin explorar otros valores, por el tiempo disponible, con igual costo de planificación por decisión.
 7. El despliegue de MCTS es aleatorio uniforme, y la voraz continúa con "no perturbar".
-8. La corrida final usa solo los 15 escenarios reservados, y las hipótesis se contrastan con ellos.
+8. La corrida final usa solo los 15 escenarios reservados, y las hipótesis se contrastan con ellos. La replicación en los 35 de desarrollo es descriptiva y puede quedar parcial.
 
 ---
 
@@ -266,8 +272,9 @@ Los criterios se fijan antes de implementar. Si alguno no se cumple, se reporta 
 1. **Precisión, presupuesto.** Se cierra el pendiente "Valor del presupuesto". La unidad es el paso simulado y el valor es $6 \times 10^6$ pasos por método y escenario, equivalente a las 1000 simulaciones de episodios completos del avance. Se descuentan los episodios reales, las simulaciones internas, las evaluaciones de la voraz y la clasificación propia.
 2. **Precisión, margen de seguridad.** Se cierra el pendiente "Margen de seguridad". Se define como $(\lambda_k - 1)/(\lambda_{\mathrm{nom}} - 1)$, calculado en la copia del simulador del agente, y la heurística es el mínimo del margen en cada simulación interna.
 3. **Precisión, hipótesis.** El avance planteaba una pregunta sin hipótesis cuantitativa. Se fijan la hipótesis principal y la secundaria de la sección 13, antes de cualquier búsqueda.
-4. **Precisión, congelamiento.** El pendiente "Congelamiento" se resuelve con dos etiquetas, `entornocongelado` y `agentecongelado` (sección 9).
+4. **Precisión, congelamiento.** El pendiente "Congelamiento" se resuelve con la etiqueta `entornocongelado` (sección 9).
 5. **Precisión, diversidad de fallas.** El avance medía fallas distintas sin describir cómo el agente evita repetir la misma. Se agrega la regla de novedad de la sección 3.3.
+6. **Precisión, configuración sin ajuste.** El avance no describía un ajuste de los métodos. Por el tiempo disponible no hay ajuste, y $K = 6$ y $J = 1$ se fijan antes de cualquier búsqueda con igual costo de planificación por decisión. La corrida final se hace en los 15 escenarios reservados, donde se contrastan las hipótesis, y después en los 35 de desarrollo como replicación, que no entra en las pruebas de hipótesis.
 
 ---
 
