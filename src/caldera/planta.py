@@ -9,6 +9,7 @@ es exactamente la de la versión 1.1.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from typing import NamedTuple
 
@@ -63,15 +64,18 @@ def estado_inicial(p: ParametrosPlanta) -> EstadoPlanta:
     F_0 = F_nom, A_0 = A_nom, H_0 = M_0 = O2_eq(lambda_nom), y la cola llena con n copias
     de O2_eq(lambda_nom): la caldera venía operando estable desde antes del inicio.
     """
-    o2_nom = o2_equilibrio(p.lambda_nom, p)
+    o2_nom = o2_equilibrio(p.lambda_nom, 0.0, p)
     return EstadoPlanta(F=p.F_nom, A=p.A_nom, H=o2_nom, M=o2_nom, cola=(o2_nom,) * p.n)
 
 
-def razon_de_aire(F: float, A: float, p: ParametrosPlanta) -> float:
-    """lambda_k = A_k / (R_st F_k) (sección 4.2). F_k <= 0 es un error (caso límite 4.5.2)."""
+def razon_de_aire(F: float, A: float, c: float, p: ParametrosPlanta) -> float:
+    """lambda_k = A_k / (R_st (1 + c_k) F_k) (sección 4.2 y sección 3.2 del controlador).
+
+    F_k <= 0 es un error (caso límite 4.5.2). Con c = 0 coincide bit a bit con A_k / (R_st F_k).
+    """
     if not F > 0:
         raise ValueError(f"El caudal de gas F = {F} no es positivo: lambda queda indefinida (sección 4.5).")
-    return A / (p.R_st * F)
+    return A / (p.R_st * (1 + c) * F)
 
 
 def _primer_orden(z: float, entrada: float, a: float) -> float:
@@ -94,12 +98,14 @@ def paso(
         raise ValueError(f"Consigna de aire negativa o inválida: C_A = {C_A} (sección 4.5).")
     if len(estado.cola) != p.n:
         raise ValueError(f"La cola tiene {len(estado.cola)} valores y el retardo exige n = {p.n}.")
-    if perturbaciones != PERTURBACIONES_NEUTRAS:
-        raise NotImplementedError("Los efectos de las perturbaciones se agregan en el paso siguiente.")
+    c = perturbaciones.c
+    # Con 1 + c_k <= 0 el aire estequiométrico real no sería positivo y lambda quedaría indefinida.
+    if not (math.isfinite(c) and 1 + c > 0):
+        raise ValueError(f"Cambio de composición inválido: c = {c}, se exige 1 + c > 0 y finito.")
 
-    # 1. lambda_k, O2_eq(lambda_k) y falla_k con el estado actual.
-    lam = razon_de_aire(estado.F, estado.A, p)
-    o2_eq = o2_equilibrio(lam, p)
+    # 1. lambda_k, O2_eq(lambda_k, c_k) y falla_k con el estado actual.
+    lam = razon_de_aire(estado.F, estado.A, c, p)
+    o2_eq = o2_equilibrio(lam, c, p)
     falla = lam < p.lambda_falla
 
     # 2. Valor más antiguo de la cola: H_{k-n}. Con n = 0 no hay retardo y es H_k.
@@ -107,7 +113,8 @@ def paso(
 
     # 3. Ecuaciones de la sección 4.2.
     F_sig = _primer_orden(estado.F, C_F, p.a_F)
-    A_sig = _primer_orden(estado.A, C_A, p.a_A)
+    # Con el dámper atascado, s_k, el caudal de aire no cambia en este paso (sección 3.2 del controlador).
+    A_sig = estado.A if perturbaciones.atascado else _primer_orden(estado.A, C_A, p.a_A)
     H_sig = _primer_orden(estado.H, o2_eq, p.a_H)
     M_sig = _primer_orden(estado.M, entrada_analizador, p.a_M)
 

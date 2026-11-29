@@ -19,7 +19,7 @@ def escalon_gas(p, factor=1.05, duracion=DURACION):
 def cambio_total_M(p, factor=1.05):
     """Cambio total de M ante el escalón de gas, desde el equilibrio estequiométrico."""
     lam_final = p.A_nom / (p.R_st * factor * p.F_nom)
-    return o2_equilibrio(lam_final, p) - o2_equilibrio(p.lambda_nom, p)
+    return o2_equilibrio(lam_final, 0.0, p) - o2_equilibrio(p.lambda_nom, 0.0, p)
 
 
 def test_simular_coincide_con_paso_a_paso(params):

@@ -67,7 +67,7 @@ def test_03_respuesta_mezcla_en_el_hogar(params):
     lam2 = 1.3
     A2 = lam2 * params.R_st * params.F_nom
     e0 = dataclasses.replace(estado_inicial(params), A=A2)
-    H_final = o2_equilibrio(lam2, params)
+    H_final = o2_equilibrio(lam2, 0.0, params)
     estados, _ = correr(e0, Consignas(params.F_nom, A2), params, N_BLOQUE)
     for k, e in enumerate(estados):
         assert abs(e.H - exacta(e0.H, H_final, params.tau_H, k * params.dt)) < TOL_BLOQUE
@@ -77,7 +77,7 @@ def test_03_respuesta_analizador(params):
     """Escalón en la entrada del analizador: la cola y H ya están en el nuevo valor."""
     lam2 = 1.3
     A2 = lam2 * params.R_st * params.F_nom
-    h2 = o2_equilibrio(lam2, params)
+    h2 = o2_equilibrio(lam2, 0.0, params)
     e0 = dataclasses.replace(estado_inicial(params), A=A2, H=h2, cola=(h2,) * params.n)
     estados, _ = correr(e0, Consignas(params.F_nom, A2), params, N_BLOQUE)
     for k, e in enumerate(estados):
@@ -111,7 +111,7 @@ def test_04_retardo_exacto_con_cambio_directo_de_H(params):
 # ---------------------------------------------------------------- prueba 5
 def test_05_inicializacion_de_la_cola(params):
     """Aun con una perturbación fuerte desde el paso 0, los primeros n pasos leen O2_eq(lambda_nom)."""
-    o2_nom = o2_equilibrio(params.lambda_nom, params)
+    o2_nom = o2_equilibrio(params.lambda_nom, 0.0, params)
     e0 = estado_inicial(params)
     assert len(e0.cola) == params.n
     _, salidas = correr(e0, Consignas(2.0 * params.F_nom, 0.5 * params.A_nom), params, params.n)
