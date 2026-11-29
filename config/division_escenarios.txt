@@ -1,0 +1,54 @@
+# División de los escenarios en desarrollo y reservados (especificacion_perturbaciones.md,
+# sección 6.3). Generado por scripts/generar_division.py con la semilla maestra
+# 19990102, N_esc = 50 y 35 de desarrollo. No editar a mano.
+# indice conjunto
+0 desarrollo
+1 desarrollo
+2 desarrollo
+3 desarrollo
+4 reservado
+5 desarrollo
+6 desarrollo
+7 desarrollo
+8 desarrollo
+9 desarrollo
+10 desarrollo
+11 desarrollo
+12 desarrollo
+13 desarrollo
+14 desarrollo
+15 desarrollo
+16 reservado
+17 reservado
+18 reservado
+19 reservado
+20 reservado
+21 desarrollo
+22 reservado
+23 desarrollo
+24 reservado
+25 reservado
+26 desarrollo
+27 desarrollo
+28 desarrollo
+29 desarrollo
+30 desarrollo
+31 reservado
+32 desarrollo
+33 desarrollo
+34 desarrollo
+35 desarrollo
+36 desarrollo
+37 reservado
+38 reservado
+39 desarrollo
+40 reservado
+41 desarrollo
+42 desarrollo
+43 reservado
+44 desarrollo
+45 desarrollo
+46 desarrollo
+47 reservado
+48 desarrollo
+49 desarrollo
