@@ -126,6 +126,18 @@ Símbolos de `docs/especificacion_perturbaciones.md` v1.1, sección 12.
 | $\Delta t_{\mathrm{d}}$ | Intervalo de decisión | s | `dt_decision` |
 | $N_{\mathrm{esc}}$ | Número de escenarios | — | `N_esc` |
 
+## Estimación de estado
+
+Símbolos de `docs/especificacion_estimacion.md` v1.0, sección 10.
+
+| Símbolo | Significado | Unidad | Nombre en el código |
+|---|---|---|---|
+| $\hat{\tau}_F$, $\hat{\tau}_A$, $\hat{\tau}_H$, $\hat{\tau}_M$ | Constantes de tiempo estimadas, medianas de la creencia | s | `tau_F_est`, `tau_A_est`, `tau_H_est`, `tau_M_est` |
+| $\hat{\theta}$ | Retardo estimado | s | `theta_est` |
+| $\hat{\lambda}_k$ | Razón de aire calculada con los caudales medidos corregidos por sus sesgos | — | `lam_est` |
+| $\hat{\eta}_k$ | Fluctuación de carga estimada, $D_k - D^{\mathrm{ag}}_k$ | normalizado | `eta_est` |
+| $w$ | Peso de un punto de la grilla | — | `pesos` |
+
 ## Símbolos generales
 
 Símbolos de la especificación que no son variables del modelo. Aparecen en las pruebas y en la justificación de los parámetros.
@@ -147,7 +159,7 @@ Símbolos de la especificación que no son variables del modelo. Aparecen en las
 
 1. En figuras, ejes y leyendas usan los símbolos de esta tabla, por ejemplo $C_{kF}$ y no $C_F$.
 2. En el código se usan los nombres de la última columna. Los comentarios que remiten a una ecuación pueden usar el nombre del código.
-3. Los símbolos del agente se agregarán a esta tabla cuando se apruebe su especificación. Los de las perturbaciones y los escenarios están en la sección Ambiente y escenarios.
+3. Los símbolos del agente se agregarán a esta tabla cuando se apruebe su especificación. Los de las perturbaciones y los escenarios están en la sección Ambiente y escenarios, y los de la estimación de estado en la sección Estimación de estado.
 4. Un símbolo sin subíndice $k$ designa la señal completa, y con subíndice $k$ designa su valor en el paso $k$. Por ejemplo, $F$ es la trayectoria del caudal real de gas y $F_k$ es su valor en el paso $k$.
-5. Las magnitudes sin marca son reales, la tilde marca magnitudes medidas y el sombrero magnitudes supuestas por el controlador. Por ejemplo, $F_k$ es el caudal real de gas, $\tilde{F}_k$ el que reporta el medidor y $\hat{R}_{\mathrm{st}}$ el aire estequiométrico que supone el controlador. La falla se evalúa siempre sobre magnitudes reales.
+5. Las magnitudes sin marca son reales, la tilde marca magnitudes medidas y el sombrero magnitudes supuestas por el controlador o estimadas por el agente. Por ejemplo, $F_k$ es el caudal real de gas, $\tilde{F}_k$ el que reporta el medidor, $\hat{R}_{\mathrm{st}}$ el aire estequiométrico que supone el controlador y $\hat{\theta}$ el retardo que estima el agente. La falla se evalúa siempre sobre magnitudes reales.
 6. $M_k$ es una magnitud real, el estado físico de la celda del analizador, que responde con retardo y sin sesgo. Lo que el analizador reporta es $\tilde{M}_k$. Se describe como "respuesta del analizador" y no como "fracción de $\mathrm{O_2}$ medida". El nombre `M` del código no cambia.

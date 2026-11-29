@@ -145,13 +145,28 @@ Las entradas se agrupan en tres tipos. Los **cambios** modifican algo declarado.
 | **Ahora** | Un escenario fija los parámetros ocultos de la planta. Las secuencias de ruido de medición y de fluctuación de carga dependen del escenario y del número de episodio, y son las mismas para el episodio $j$ de cualquier método. Un episodio queda identificado por su escenario y su número de episodio, y la clasificación de fallas vuelve a simular con el ruido y la fluctuación de ese episodio |
 | **Justificación** | Si el ruido se repitiera en todos los episodios de un escenario, repetir una secuencia de acciones daría datos idénticos, y la estimación de estado, que conserva su creencia entre episodios, contaría varias veces la misma información. Usar las mismas secuencias para el episodio $j$ de todos los métodos mantiene pareada la comparación. Decidido por Guillermo el 29 de noviembre de 2026, antes del congelamiento y sin búsquedas corridas. Especificado en `especificacion_perturbaciones.md` v1.2, sección 6.4 |
 
+### 2.12 Estimación de estado
+
+| | |
+|---|---|
+| **Avance** | Decía que el estado interno del agente es una estimación del estado de la planta y una copia del simulador, sin indicar el método |
+| **Ahora** | La estimación se hace con un filtro de histograma por cadenas (Thrun, Burgard y Fox, 2005, cap. 4) sobre los cinco parámetros ocultos, y el agente planifica con sus medianas (Bar-Shalom y Tse, 1974) |
+| **Justificación** | Responde a la observación 2 de la profesora. Se cierra el pendiente "Estimación de estado". Especificado en `especificacion_estimacion.md` v1.0 |
+
+### 2.13 Presupuesto y estimación
+
+| | |
+|---|---|
+| **Avance** | No trataba el costo de la estimación |
+| **Ahora** | Complementa la entrada 2.1. Las simulaciones del estimador no se descuentan del presupuesto, y su tiempo de cómputo se reporta por separado para cada método |
+| **Justificación** | Procesan datos observados sin explorar futuros hipotéticos y son iguales para MCTS y la búsqueda voraz. Especificado en `especificacion_estimacion.md` v1.0, sección 6 |
+
 ---
 
 ## 3. Pendientes
 
 | Tema | Qué falta decidir | Origen |
 |---|---|---|
-| Estimación de estado | Cómo estima el agente el estado de la planta para inicializar su copia del simulador | Observación 2 de la profesora |
 | Valor del presupuesto | Si 1000 sigue siendo adecuado al contar las simulaciones internas, y en qué unidad (episodios o pasos simulados) | Precisión 2.1 |
 | Margen de seguridad | Definición y normalización de la heurística, que el avance nombró sin definir | Avance, sección Técnica |
 | Congelamiento | Contenido definido en la sección 6 de `especificacion_perturbaciones.md` v1.2 (menú, rangos, escenarios, división, definición de falla distinta y semillas). Falta la etiqueta de git, que autoriza Guillermo | Observación 3 de la profesora |
@@ -160,9 +175,11 @@ Las entradas se agrupan en tres tipos. Los **cambios** modifican algo declarado.
 
 ## Referencias
 
+- Bar-Shalom, Y. y Tse, E. (1974). Dual effect, certainty equivalence, and separation in stochastic control. *IEEE Transactions on Automatic Control*, 19(5), 494–500.
 - Baukal, C. E. y Schwartz, R. E. (eds.) (2003). *Industrial Burners Handbook*. CRC Press.
 - Corso, A., Moss, R., Koren, M., Lee, R. y Kochenderfer, M. J. (2021). A survey of algorithms for black-box safety validation of cyber-physical systems. *Journal of Artificial Intelligence Research*, 72, 377–428.
 - Dukelow, S. G., Lipták, B. G., Cheng, X. y Meeker, R. H. (2006). Boiler control and optimization. En B. G. Lipták (ed.), *Instrument Engineers' Handbook, Vol. 2*, 4.ª ed., sección 8.6. CRC Press.
 - Pellegrinetti, G. y Bentsman, J. (1996). Nonlinear control oriented boiler modeling: A benchmark problem for controller design. *IEEE Transactions on Control Systems Technology*, 4(1), 57–64.
 - Skogestad, S. (2003). Simple analytic rules for model reduction and PID controller tuning. *Journal of Process Control*, 13(4).
+- Thrun, S., Burgard, W. y Fox, D. (2005). *Probabilistic Robotics*. MIT Press.
 - Zeller, A. y Hildebrandt, R. (2002). Simplifying and isolating failure-inducing input. *IEEE Transactions on Software Engineering*, 28(2), 183–200.
