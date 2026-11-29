@@ -17,7 +17,7 @@ Esta tabla es la referencia única de notación. Los símbolos de la especificac
 | $F_k$ | Caudal real de gas | normalizado ($F_{\mathrm{nom}} = 1$) | `F` |
 | $A_k$ | Caudal real de aire | normalizado | `A` |
 | $H_k$ | Fracción de $\mathrm{O_2}$ en el hogar | fracción molar, base húmeda | `H` |
-| $M_k$ | Fracción de $\mathrm{O_2}$ medida | fracción molar, base húmeda | `M` |
+| $M_k$ | Respuesta del analizador, magnitud real sin sesgo que sigue a $H_{k-n}$ con constante $\tau_M$ | fracción molar, base húmeda | `M` |
 | $H_{k-n}$ | Entrada del analizador (valor de $H$ de hace $n$ pasos) | fracción molar | `entrada_analizador` |
 
 ## Entradas de la planta
@@ -32,7 +32,7 @@ Esta tabla es la referencia única de notación. Los símbolos de la especificac
 | Símbolo | Significado | Unidad | Nombre en el código |
 |---|---|---|---|
 | $\lambda_k$ | Razón de aire real | — | `lam` |
-| $\mathrm{O}_2^{\mathrm{eq}}(\lambda_k)$ | Fracción de $\mathrm{O_2}$ de equilibrio | fracción molar, base húmeda | `o2_eq` |
+| $\mathrm{O}_2^{\mathrm{eq}}(\lambda_k, c_k)$ | Fracción de $\mathrm{O_2}$ de equilibrio. Con $c_k = 0$ se escribe $\mathrm{O}_2^{\mathrm{eq}}(\lambda_k)$ | fracción molar, base húmeda | `o2_eq` |
 | $\text{falla}_k$ | Indicador de falla, $\lambda_k < \lambda_{\mathrm{falla}}$ | booleano | `falla` |
 
 ## Combustible y estequiometría
@@ -63,6 +63,45 @@ Esta tabla es la referencia única de notación. Los símbolos de la especificac
 | $n$ | Pasos de retardo, $\theta/\Delta t$ redondeado al entero más cercano, con los empates hacia arriba | — | `n` |
 | $\theta_{\mathrm{ef}} = n\,\Delta t$ | Retardo efectivo tras el redondeo | s | `theta_efectivo` |
 
+## Perturbaciones de la planta
+
+Entradas de la planta en cada paso, además de las consignas. Su valor neutro deja la planta igual que en `especificacion_planta.md` v1.1.
+
+| Símbolo | Significado | Unidad | Nombre en el código |
+|---|---|---|---|
+| $c_k$ | Cambio relativo del aire estequiométrico por composición del gas | — | `c` |
+| $b_{kF}$, $b_{kA}$ | Sesgos relativos de los medidores de caudal de gas y aire | — | `b_F`, `b_A` |
+| $b_{kM}$ | Sesgo absoluto del analizador de $\mathrm{O_2}$ | fracción molar | `b_M` |
+| $s_k$ | Indicador de dámper atascado | booleano | `atascado` |
+
+## Mediciones
+
+| Símbolo | Significado | Unidad | Nombre en el código |
+|---|---|---|---|
+| $\tilde{F}_k$ | Caudal de gas medido | normalizado | `F_med` |
+| $\tilde{A}_k$ | Caudal de aire medido | normalizado | `A_med` |
+| $\tilde{M}_k$ | Fracción de $\mathrm{O_2}$ medida por el analizador | fracción molar | `M_med` |
+
+## Controlador
+
+| Símbolo | Significado | Unidad | Nombre en el código |
+|---|---|---|---|
+| $D_k$ | Demanda de fuego | normalizado | `D` |
+| $D_{\min}$, $D_{\max}$ | Rango de la demanda | normalizado | `D_min`, `D_max` |
+| — | Fracción de la capacidad máxima que corresponde al punto nominal, 0,75 | — | `fraccion_carga_nominal` |
+| — | Fracción de la capacidad máxima que corresponde a $D_{\min}$, 0,30 | — | `fraccion_carga_minima` |
+| $\hat{x}$, $\hat{y}$ | Composición supuesta del gas por el controlador | — | `atomos_carbono_sup`, `atomos_hidrogeno_sup` |
+| $\hat{R}_{\mathrm{st}}$ | Aire estequiométrico supuesto por el controlador | — | `R_st_sup` |
+| $\lambda_{\mathrm{sp},k}$ | Razón de aire deseada | — | `lam_sp` |
+| $u_k$ | Factor de corrección de la razón por $\mathrm{O_2}$ | — | `u` |
+| $P_{kF}$, $P_{kA}$ | Pedidos de gas y aire antes de los selectores | normalizado | `P_F`, `P_A` |
+| $\mathrm{O}_2^{\mathrm{sp}}$ | Consigna de $\mathrm{O_2}$ | fracción molar | `o2_sp` |
+| $L$ | Limitador de la corrección | — | `L` |
+| $K_I$ | Ganancia integral de la corrección | $\mathrm{s^{-1}}$ | `K_I` |
+| $\tau_c$ | Constante de diseño de la corrección | s | `tau_c` |
+| $k_{\mathrm{O_2}}$ | Ganancia del camino de $u$ a $\tilde{M}$ | fracción molar | `k_o2` |
+| $\theta_{\mathrm{ef,O_2}}$ | Retardo efectivo del camino de $u$ a $\tilde{M}$ | s | `theta_ef_o2` |
+
 ## Símbolos generales
 
 Símbolos de la especificación que no son variables del modelo. Aparecen en las pruebas y en la justificación de los parámetros.
@@ -84,5 +123,7 @@ Símbolos de la especificación que no son variables del modelo. Aparecen en las
 
 1. En figuras, ejes y leyendas usan los símbolos de esta tabla, por ejemplo $C_{kF}$ y no $C_F$.
 2. En el código se usan los nombres de la última columna. Los comentarios que remiten a una ecuación pueden usar el nombre del código.
-3. Los símbolos del controlador, las perturbaciones y el agente se agregarán a esta tabla cuando se aprueben sus especificaciones.
+3. Los símbolos del agente y de las magnitudes de las perturbaciones se agregarán a esta tabla cuando se aprueben sus especificaciones.
 4. Un símbolo sin subíndice $k$ designa la señal completa, y con subíndice $k$ designa su valor en el paso $k$. Por ejemplo, $F$ es la trayectoria del caudal real de gas y $F_k$ es su valor en el paso $k$.
+5. Las magnitudes sin marca son reales, la tilde marca magnitudes medidas y el sombrero magnitudes supuestas por el controlador. Por ejemplo, $F_k$ es el caudal real de gas, $\tilde{F}_k$ el que reporta el medidor y $\hat{R}_{\mathrm{st}}$ el aire estequiométrico que supone el controlador. La falla se evalúa siempre sobre magnitudes reales.
+6. $M_k$ es una magnitud real, el estado físico de la celda del analizador, que responde con retardo y sin sesgo. Lo que el analizador reporta es $\tilde{M}_k$. Se describe como "respuesta del analizador" y no como "fracción de $\mathrm{O_2}$ medida". El nombre `M` del código no cambia.
