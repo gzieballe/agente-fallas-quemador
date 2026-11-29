@@ -11,9 +11,11 @@ from __future__ import annotations
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import NamedTuple
 
 from caldera.estequiometria import balance, fraccion_o2
 from caldera.parametros import RUTA_CONFIG_POR_DEFECTO, ParametrosPlanta, cargar_parametros
+from caldera.planta import Mediciones
 
 
 @dataclass(frozen=True)
@@ -109,3 +111,54 @@ def cargar_parametros_controlador(
     if planta_nominal is None:
         planta_nominal = cargar_parametros(ruta)
     return ParametrosControlador(**valores, planta_nominal=planta_nominal)
+
+
+@dataclass(frozen=True)
+class EstadoControlador:
+    """Estado del controlador: el factor de corrección u_k (sección 4.4)."""
+
+    u: float
+
+
+class SalidasControlador(NamedTuple):
+    """Magnitudes que calcula el controlador en el paso k (secciones 4.2 y 4.3)."""
+
+    lam_sp: float  # razón de aire deseada, lambda_sp,k
+    P_F: float     # pedido de gas antes de los selectores
+    P_A: float     # pedido de aire antes de los selectores
+    C_F: float     # consigna de gas, salida del selector de mínimo
+    C_A: float     # consigna de aire, salida del selector de máximo
+
+
+def estado_inicial_controlador(pc: ParametrosControlador) -> EstadoControlador:
+    """u_0 = 0, planta en el punto nominal (sección 5.2). `pc` se recibe por simetría con la planta."""
+    return EstadoControlador(u=0.0)
+
+
+def paso_controlador(
+    estado: EstadoControlador,
+    mediciones: Mediciones,
+    D: float,
+    pc: ParametrosControlador,
+) -> tuple[EstadoControlador, SalidasControlador]:
+    """Avanza el controlador un paso: razón deseada, pedidos, selectores y corrección integral.
+
+    Función pura (requisito 6.1). Con D_k fuera de [D_min, D_max] lanza un error (sección 4.1).
+    """
+    if not pc.D_min <= D <= pc.D_max:
+        raise ValueError(f"Demanda de fuego D = {D} fuera del rango [{pc.D_min}, {pc.D_max}] (sección 4.1).")
+
+    # Sección 4.2. Razón deseada y pedidos.
+    lam_sp = pc.lambda_nom * (1 + estado.u)
+    P_F = D
+    P_A = D * pc.R_st_sup * lam_sp
+
+    # Sección 4.3. Selectores de límites cruzados sobre los caudales medidos.
+    C_F = min(P_F, mediciones.A_med / (pc.R_st_sup * lam_sp))
+    C_A = max(P_A, mediciones.F_med * pc.R_st_sup * lam_sp)
+
+    # Sección 4.4. Corrección solo integral, recortada a [-L, L] en la misma operación (antienrollamiento).
+    u_sig = estado.u - pc.K_I * pc.dt * (mediciones.M_med - pc.o2_sp)
+    u_sig = min(max(u_sig, -pc.L), pc.L)
+
+    return EstadoControlador(u=u_sig), SalidasControlador(lam_sp=lam_sp, P_F=P_F, P_A=P_A, C_F=C_F, C_A=C_A)
