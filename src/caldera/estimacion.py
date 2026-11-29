@@ -74,7 +74,9 @@ class ParametrosEstimacion:
             "dt": dt,
             **{nombre: _solo_lectura(v) for nombre, v in lineal.items()},
             "n": _solo_lectura(n, int),
-            "theta": _solo_lectura(n * dt),
+            # Redondeado a 10 decimales para que n dt sea exactamente múltiplo de dt en decimal
+            # y la planta no advierta un redondeo del retardo (regla 3.2.4).
+            "theta": _solo_lectura(np.round(n * dt, 10)),
             "iH": _solo_lectura(iH.ravel(), int),
             "iT": _solo_lectura(iT.ravel(), int),
             "iM": _solo_lectura(iM.ravel(), int),
@@ -344,5 +346,50 @@ def medianas(creencia: Creencia, pe: ParametrosEstimacion) -> Medianas:
         tau_F_est=float(pe.tau_F[indice_mediana(m.tau_F)]), tau_A_est=float(pe.tau_A[indice_mediana(m.tau_A)]),
         tau_H_est=float(pe.tau_H[indice_mediana(m.tau_H)]), theta_est=float(pe.theta[indice_mediana(m.theta)]),
         tau_M_est=float(pe.tau_M[indice_mediana(m.tau_M)]),
+    )
+
+
+# ---------------------------------------------------------------- estimación puntual (sección 5)
+class EstimacionPuntual(NamedTuple):
+    """Lo que el agente usa para inicializar su copia del simulador (equivalencia cierta)."""
+
+    medianas: Medianas
+    planta: object            # ParametrosPlanta con las medianas
+    estado: object            # EstadoLazo en el paso k + 1, siguiente a la última observación
+    eta_est: float            # D_k - D_ag_k del último paso observado
+    k: int                    # paso del estado entregado
+
+
+def estimacion_puntual(creencia: Creencia, ultima_obs, pe: ParametrosEstimacion) -> EstimacionPuntual:
+    """Medianas marginales, planta con esas medianas y estado reconstruido (sección 5).
+
+    Como las medianas son puntos de las grillas, el estado de cada cadena con las medianas es el
+    que ya se simuló para ese punto desde el inicio del episodio con las entradas observadas.
+    u_{k+1} se calcula con el controlador, que el agente conoce (caja gris), a partir de la
+    última observación, que trae u_k y no u_{k+1}."""
+    import dataclasses
+
+    from caldera.controlador import EstadoControlador, paso_controlador
+    from caldera.lazo_cerrado import EstadoLazo
+    from caldera.planta import EstadoPlanta, Mediciones
+
+    m = marginales(creencia, pe)
+    jF, jA, jH, jT, jM = (indice_mediana(w) for w in (m.tau_F, m.tau_A, m.tau_H, m.theta, m.tau_M))
+    punto = (jH * len(pe.n) + jT) * pe.puntos_tau_M + jM          # orden de meshgrid "ij"
+    assert (pe.iH[punto], pe.iT[punto], pe.iM[punto]) == (jH, jT, jM)
+    med = medianas(creencia, pe)
+    pc_ctrl = pe.amb.controlador
+    planta = dataclasses.replace(pc_ctrl.planta_nominal, tau_F=med.tau_F_est, tau_A=med.tau_A_est,
+                                 tau_H=med.tau_H_est, theta=med.theta_est, tau_M=med.tau_M_est)
+    e = creencia.estado
+    n = int(pe.n[jT])
+    estado_planta = EstadoPlanta(F=float(e.F[jF]), A=float(e.A[jA]), H=float(e.H[jH]), M=float(e.M[punto]),
+                                 cola=tuple(float(x) for x in e.historia_H[jH, pe.n_max - n:]))
+    mediciones = Mediciones(float(ultima_obs.F_med[-1]), float(ultima_obs.A_med[-1]), float(ultima_obs.M_med[-1]))
+    controlador, _ = paso_controlador(EstadoControlador(float(ultima_obs.u[-1])), mediciones,
+                                      float(ultima_obs.D[-1]), pc_ctrl)
+    return EstimacionPuntual(
+        medianas=med, planta=planta, estado=EstadoLazo(planta=estado_planta, controlador=controlador),
+        eta_est=float(ultima_obs.D[-1] - ultima_obs.D_ag[-1]), k=creencia.k,
     )
 

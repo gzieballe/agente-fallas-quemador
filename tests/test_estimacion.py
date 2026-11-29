@@ -11,7 +11,8 @@ from caldera.episodio import Accion, Sesgos, avanzar, iniciar_episodio
 from caldera.escenarios import escenario_nulo, escenarios_de_desarrollo, generar_escenario
 from caldera.estimacion import (
     Bloque, actualizar, bloque_de, cadenas_de_un_punto, cargar_parametros_estimacion, creencia_inicial,
-    estado_nominal, indice_mediana, marginales, medianas, nuevo_episodio, simular_cadenas,
+    estado_nominal, estimacion_puntual, indice_mediana, marginales, medianas, nuevo_episodio,
+    simular_cadenas,
 )
 
 A = Accion
@@ -43,7 +44,7 @@ def test_grillas(pe):
     assert len(pe.n) == 25 and len(np.unique(pe.n)) == 25 and pe.n[0] == 40 and pe.n[-1] == 600
     razones = pe.n[1:] / pe.n[:-1]
     assert np.allclose(razones, (60 / 4) ** (1 / 24), rtol=0.02)
-    assert np.array_equal(pe.theta, pe.n * pe.dt)
+    assert np.allclose(pe.theta, pe.n * pe.dt, rtol=0, atol=1e-12)
     assert pe.puntos_oxigeno == 5 * 25 * 8 == 1000 and pe.n_max == 600
 
 
@@ -223,3 +224,30 @@ def test_07_informacion_permitida():
     assert set(Bloque._fields) <= set(Observacion._fields)
     prohibidos = {"F", "A", "H", "M", "lam", "eta", "eps_F", "eps_A", "eps_M", "theta", "tau_A", "planta"}
     assert not set(Bloque._fields) & prohibidos
+
+
+
+# ---------------------------------------------------------------- estimación puntual (sección 5)
+def test_estimacion_puntual(amb, pe):
+    import warnings
+
+    esc = generar_escenario(amb, escenarios_de_desarrollo(amb)[0], episodio=0)
+    c = creencia_inicial(pe)
+    e = iniciar_episodio(esc, amb, Sesgos(0, 1, -1))
+    for accion in EXCITACION[:10]:
+        e, obs = avanzar(e, accion, esc, amb)
+        c = actualizar(c, obs, pe)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")          # theta_est es múltiplo exacto de dt
+        est = estimacion_puntual(c, obs, pe)
+    med = est.medianas
+    assert (est.planta.tau_F, est.planta.tau_A, est.planta.tau_H, est.planta.tau_M) == \
+        (med.tau_F_est, med.tau_A_est, med.tau_H_est, med.tau_M_est)
+    assert est.planta.theta_efectivo == pytest.approx(med.theta_est) and est.planta.n == len(est.estado.planta.cola)
+    # u_{k+1} coincide exactamente con el del controlador real, que el agente conoce.
+    assert est.estado.controlador.u == e.lazo.controlador.u
+    assert est.k == e.k == 1000
+    assert est.eta_est == pytest.approx(esc.eta[999], abs=1e-15)
+    # El estado de la planta es el del punto de la grilla con las medianas.
+    jF = int(np.flatnonzero(pe.tau_F == med.tau_F_est)[0])
+    assert est.estado.planta.F == c.estado.F[jF]
