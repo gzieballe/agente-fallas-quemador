@@ -7,6 +7,7 @@ import math
 import pytest
 
 from caldera.estequiometria import o2_equilibrio
+from caldera.planta import PERTURBACIONES_NEUTRAS as NEUTRAS
 from caldera.planta import Consignas, EstadoPlanta, estado_inicial, paso
 
 TOL_BLOQUE = 1e-10
@@ -16,7 +17,7 @@ def correr(estado, consignas, p, pasos):
     """Aplica consignas constantes durante `pasos` pasos. Devuelve (estados 0..N, salidas 0..N-1)."""
     estados, salidas = [estado], []
     for _ in range(pasos):
-        estado, s = paso(estado, consignas, p)
+        estado, s = paso(estado, consignas, NEUTRAS, p)
         estados.append(estado)
         salidas.append(s)
     return estados, salidas
@@ -140,19 +141,19 @@ def test_falla_no_depende_de_la_medicion(params):
 @pytest.mark.parametrize("consignas", [(-0.1, 10.0), (1.0, -1.0), (-1.0, -1.0), (float("nan"), 10.0)])
 def test_11_consignas_negativas(params, consignas):
     with pytest.raises(ValueError):
-        paso(estado_inicial(params), Consignas(*consignas), params)
+        paso(estado_inicial(params), Consignas(*consignas), NEUTRAS, params)
 
 
 @pytest.mark.parametrize("F", [0.0, -0.5])
 def test_11_caudal_de_gas_no_positivo(params, F):
     e = dataclasses.replace(estado_inicial(params), F=F)
     with pytest.raises(ValueError):
-        paso(e, Consignas(params.F_nom, params.A_nom), params)
+        paso(e, Consignas(params.F_nom, params.A_nom), NEUTRAS, params)
 
 
 def test_consigna_cero_es_valida(params):
     """C_F = 0 no es negativa, así que se acepta (el error de 4.5.2 es sobre F_k, no sobre la consigna)."""
-    paso(estado_inicial(params), Consignas(0.0, params.A_nom), params)
+    paso(estado_inicial(params), Consignas(0.0, params.A_nom), NEUTRAS, params)
 
 
 # ---------------------------------------------------------------- sección 7
@@ -160,8 +161,8 @@ def test_paso_es_puro_y_determinista(params):
     e0 = estado_inicial(params)
     respaldo = copy.deepcopy(e0)
     c = Consignas(1.05, 9.0)
-    r1 = paso(e0, c, params)
-    r2 = paso(e0, c, params)
+    r1 = paso(e0, c, NEUTRAS, params)
+    r2 = paso(e0, c, NEUTRAS, params)
     assert e0 == respaldo
     assert r1 == r2
 
@@ -179,4 +180,4 @@ def test_estado_copiable_incluida_la_cola(params):
 def test_cola_incompatible_con_parametros(params):
     e = EstadoPlanta(F=1.0, A=params.A_nom, H=0.02, M=0.02, cola=(0.02,) * (params.n - 1))
     with pytest.raises(ValueError):
-        paso(e, Consignas(params.F_nom, params.A_nom), params)
+        paso(e, Consignas(params.F_nom, params.A_nom), NEUTRAS, params)

@@ -5,6 +5,7 @@ import pytest
 
 from caldera.estequiometria import o2_equilibrio
 from caldera.parametros import cargar_parametros
+from caldera.planta import PERTURBACIONES_NEUTRAS as NEUTRAS
 from caldera.planta import Consignas, estado_inicial, paso
 from caldera.simulacion import consignas_constantes, simular
 
@@ -26,7 +27,7 @@ def test_simular_coincide_con_paso_a_paso(params):
     tr = simular(c, params)
     e = estado_inicial(params)
     for k in range(len(c)):
-        e, s = paso(e, Consignas(*c[k]), params)
+        e, s = paso(e, Consignas(*c[k]), NEUTRAS, params)
         assert tr.M[k + 1] == e.M and tr.lam[k] == s.lam and tr.falla[k] == s.falla
     assert tr.estado_final == e
     assert len(tr.t) == len(tr.M) == len(c) + 1

@@ -1,9 +1,10 @@
-"""Modelo de la planta en lazo abierto (especificación, sección 4).
+"""Modelo de la planta (especificación de la planta v1.2, sección 4, y del controlador, sección 3).
 
-La planta es una función pura  paso(estado, consignas, parametros) -> (nuevo_estado, salidas)
-(requisito 7.2): no hay estado global, no se modifica el estado recibido y no hay aleatoriedad
-(requisito 7.4). El estado es inmutable e incluye la cola del retardo, por lo que copiarlo
-es trivial (requisito 7.3).
+La planta es una función pura  paso(estado, consignas, perturbaciones, parametros) -> (nuevo_estado, salidas)
+(requisito 7.2 y requisito 6.2 del controlador): no hay estado global, no se modifica el estado
+recibido y no hay aleatoriedad (requisito 7.4). El estado es inmutable e incluye la cola del
+retardo, por lo que copiarlo es trivial (requisito 7.3). Con PERTURBACIONES_NEUTRAS la planta
+es exactamente la de la versión 1.1.
 """
 
 from __future__ import annotations
@@ -31,6 +32,19 @@ class Consignas(NamedTuple):
 
     C_F: float  # consigna de gas
     C_A: float  # consigna de aire
+
+
+class Perturbaciones(NamedTuple):
+    """Perturbaciones del paso k (especificación del controlador, sección 3.1)."""
+
+    c: float = 0.0          # c_k, cambio relativo del aire estequiométrico por composición del gas
+    b_F: float = 0.0        # b_kF, sesgo relativo del medidor de caudal de gas
+    b_A: float = 0.0        # b_kA, sesgo relativo del medidor de caudal de aire
+    b_M: float = 0.0        # b_kM, sesgo absoluto del analizador de O2
+    atascado: bool = False  # s_k, dámper atascado
+
+
+PERTURBACIONES_NEUTRAS = Perturbaciones()
 
 
 class SalidasPaso(NamedTuple):
@@ -65,7 +79,12 @@ def _primer_orden(z: float, entrada: float, a: float) -> float:
     return a * z + (1 - a) * entrada
 
 
-def paso(estado: EstadoPlanta, consignas: Consignas, p: ParametrosPlanta) -> tuple[EstadoPlanta, SalidasPaso]:
+def paso(
+    estado: EstadoPlanta,
+    consignas: Consignas,
+    perturbaciones: Perturbaciones,
+    p: ParametrosPlanta,
+) -> tuple[EstadoPlanta, SalidasPaso]:
     """Avanza la planta un paso de dt, siguiendo el orden exacto de la sección 4.3."""
     C_F, C_A = consignas
     # Caso límite 4.5.1 (la comparación negada también rechaza NaN).
@@ -75,6 +94,8 @@ def paso(estado: EstadoPlanta, consignas: Consignas, p: ParametrosPlanta) -> tup
         raise ValueError(f"Consigna de aire negativa o inválida: C_A = {C_A} (sección 4.5).")
     if len(estado.cola) != p.n:
         raise ValueError(f"La cola tiene {len(estado.cola)} valores y el retardo exige n = {p.n}.")
+    if perturbaciones != PERTURBACIONES_NEUTRAS:
+        raise NotImplementedError("Los efectos de las perturbaciones se agregan en el paso siguiente.")
 
     # 1. lambda_k, O2_eq(lambda_k) y falla_k con el estado actual.
     lam = razon_de_aire(estado.F, estado.A, p)
@@ -99,4 +120,7 @@ def paso(estado: EstadoPlanta, consignas: Consignas, p: ParametrosPlanta) -> tup
     return nuevo, salidas
 
 
-__all__ = ["EstadoPlanta", "Consignas", "SalidasPaso", "estado_inicial", "razon_de_aire", "paso"]
+__all__ = [
+    "EstadoPlanta", "Consignas", "Perturbaciones", "PERTURBACIONES_NEUTRAS", "SalidasPaso",
+    "estado_inicial", "razon_de_aire", "paso",
+]

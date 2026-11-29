@@ -1,4 +1,4 @@
-"""Simulación de una secuencia completa de consignas (requisito 7.5)."""
+"""Simulación en lazo abierto de una secuencia completa de consignas (requisito 7.5), con perturbaciones neutras."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from caldera.parametros import ParametrosPlanta
-from caldera.planta import Consignas, EstadoPlanta, estado_inicial, paso
+from caldera.planta import PERTURBACIONES_NEUTRAS, Consignas, EstadoPlanta, estado_inicial, paso
 
 
 @dataclass(frozen=True)
@@ -52,7 +52,7 @@ def simular(
     falla = np.empty(N, dtype=bool)
     x[0] = (estado.F, estado.A, estado.H, estado.M)
     for k in range(N):
-        estado, s = paso(estado, Consignas(consignas[k, 0], consignas[k, 1]), p)
+        estado, s = paso(estado, Consignas(consignas[k, 0], consignas[k, 1]), PERTURBACIONES_NEUTRAS, p)
         x[k + 1] = (estado.F, estado.A, estado.H, estado.M)
         y[k] = (s.lam, s.o2_eq, s.entrada_analizador)
         falla[k] = s.falla
