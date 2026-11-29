@@ -4,7 +4,7 @@ Proyecto semestral 2026 de Guillermo Zieballe Jarpa, agente de búsqueda de fall
 
 ## Especificaciones
 
-1. Cada etapa se implementa a partir de una especificación aprobada. La de la planta es `especificacion_planta.md`.
+1. Cada etapa se implementa a partir de una especificación aprobada. Las especificaciones están en `docs/`. La de la planta es `docs/especificacion_planta.md` y la del controlador, con la extensión de la planta para el lazo cerrado, es `docs/especificacion_controlador.md`.
 2. Las especificaciones no se modifican sin autorización explícita de Guillermo. Si algo las contradice o falta, se reporta y se espera una decisión.
 3. Antes de escribir código de una etapa nueva, se presenta un plan y se espera aprobación.
 
