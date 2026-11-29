@@ -161,15 +161,61 @@ Las entradas se agrupan en tres tipos. Los **cambios** modifican algo declarado.
 | **Ahora** | Complementa la entrada 2.1. Las simulaciones del estimador no se descuentan del presupuesto, y su tiempo de cómputo se reporta por separado para cada método |
 | **Justificación** | Procesan datos observados sin explorar futuros hipotéticos y son iguales para MCTS y la búsqueda voraz. Especificado en `especificacion_estimacion.md` v1.0, sección 6 |
 
+### 2.14 Valor del presupuesto
+
+| | |
+|---|---|
+| **Avance** | "Número de fallas distintas encontradas en un presupuesto total de 1000 simulaciones" |
+| **Ahora** | La unidad es el paso simulado y el valor es $B = 6 \times 10^6$ pasos por método y escenario, equivalente a las 1000 simulaciones de episodios completos del avance. Se descuentan los episodios reales, las simulaciones internas de MCTS, las evaluaciones de la búsqueda voraz y la clasificación propia de fallas |
+| **Justificación** | Se cierra el pendiente "Valor del presupuesto". Contar pasos y no episodios hace comparable el costo de un episodio real con el de una simulación interna de 120 s. Especificado en `especificacion_agente.md` v1.1, sección 2 |
+
+### 2.15 Margen de seguridad
+
+| | |
+|---|---|
+| **Avance** | Nombraba un margen de seguridad como heurística sin definirlo |
+| **Ahora** | $m_k = (\lambda_k - 1)/(\lambda_{\mathrm{nom}} - 1)$, calculado en la copia del simulador del agente con los parámetros estimados. La recompensa de una simulación interna es $r = \operatorname{recorte}(1 - \min_k m_k,\ 0,\ 1)$ |
+| **Justificación** | Se cierra el pendiente "Margen de seguridad". Vale 1 en operación nominal y 0 en el límite de falla, y MCTS y la búsqueda voraz usan exactamente el mismo margen. Especificado en `especificacion_agente.md` v1.1, sección 3 |
+
+### 2.16 Hipótesis
+
+| | |
+|---|---|
+| **Avance** | Planteaba una pregunta sin hipótesis cuantitativa |
+| **Ahora** | Se fijan las hipótesis de la sección 13 de `especificacion_agente.md` v1.1, registradas aquí el 29 de noviembre de 2026, antes de la etiqueta `entornocongelado` y de cualquier búsqueda. **Principal.** Con el mismo presupuesto, MCTS encuentra más fallas distintas por escenario que el muestreo aleatorio. Se contrasta en los 15 escenarios reservados con una prueba de Wilcoxon pareada de una cola (Wilcoxon, 1945), con nivel 0,05. **Secundaria.** Entre las fallas distintas encontradas por MCTS o por el muestreo aleatorio en los escenarios reservados, la probabilidad de que la haya encontrado MCTS aumenta con el tamaño de su conjunto 1-mínimo. Para cada firma se registra su tamaño y si la encontró MCTS, y se contrasta con una correlación de Spearman de una cola (Spearman, 1904) entre ambas variables, con nivel 0,05. Si todas las firmas tienen el mismo tamaño, se informa que la hipótesis no es contrastable. **Análisis secundarios, sin hipótesis.** La comparación de MCTS con la búsqueda voraz con la misma prueba de Wilcoxon, como ablación del aporte de mirar varios pasos, y el tamaño de efecto de cada comparación. **Detalles de cálculo**, decididos por Guillermo antes del congelamiento. En la prueba de Wilcoxon se descartan las diferencias nulas, como en Wilcoxon (1945), los empates reciben rangos medios y el valor p es exacto, enumerando todas las asignaciones de signos. En la correlación de Spearman los empates reciben rangos medios y el valor p se calcula con $10^5$ permutaciones, con la clave de semilla (3,) reservada para el análisis |
+| **Justificación** | Fijar las hipótesis y su forma de contraste antes de ver resultados evita elegirlas según los datos (CLAUDE.md, Validez de la evaluación). Los detalles de cálculo se fijan porque con conteos enteros habrá diferencias nulas y empates |
+
+### 2.17 Congelamiento
+
+| | |
+|---|---|
+| **Avance** | No describía cómo se congela el diseño del experimento |
+| **Ahora** | La etiqueta de git `entornocongelado` congela, antes de la primera búsqueda sobre escenarios, la planta, el controlador, el menú, los rangos, los escenarios, la división, las semillas, la definición de falla distinta, el estimador, los tres métodos con sus valores de $K$ y $J$, las hipótesis y el protocolo. La etiqueta `resultadosfinales` no congela nada y marca el commit con las trazas y la tabla principal que se entregan. Ambas las autoriza Guillermo |
+| **Justificación** | Responde a la observación 3 de la profesora. Especificado en `especificacion_agente.md` v1.1, sección 9. La `especificacion_agente.md` v1.0 preveía además `agentecongelado` después de un ajuste, que dejó de ser necesaria al eliminarse el ajuste (precisión 2.19) |
+
+### 2.18 Diversidad de fallas
+
+| | |
+|---|---|
+| **Avance** | Medía fallas distintas sin describir cómo el agente evita repetir la misma |
+| **Ahora** | Regla de novedad. Si una simulación interna llega a la falla y el conjunto de tipos de perturbación usados, contando los del episodio real hasta ese momento y los de la simulación, contiene alguna firma ya encontrada en el escenario, su recompensa es 0. Para conocer las firmas, MCTS y la búsqueda voraz clasifican cada falla con la misma eliminación de a uno del evaluador, y esos pasos se descuentan del presupuesto |
+| **Justificación** | Sin la regla, un método que planifica tendería a repetir la falla más fácil. Es una aproximación, porque contener una firma conocida no garantiza repetir esa falla. Especificado en `especificacion_agente.md` v1.1, secciones 3.3 y 4.3 |
+
+### 2.19 Configuración sin ajuste y replicación
+
+| | |
+|---|---|
+| **Avance** | No describía un ajuste de los métodos |
+| **Ahora** | No hay ajuste. $K = 6$ para MCTS y $J = 1$ para la búsqueda voraz se fijan antes de cualquier búsqueda, con igual costo de planificación por decisión. La corrida final se hace primero en los 15 escenarios reservados, donde se contrastan las hipótesis. Después, con la misma configuración, se corre en los 35 escenarios de desarrollo como replicación, que se reporta como tal y no entra en las pruebas de hipótesis. Si el tiempo no alcanza, la replicación se reporta como parcial |
+| **Justificación** | Por el tiempo disponible. La `especificacion_agente.md` v1.0 preveía ajustar $K$ entre 5 y 20 y $J$ entre 1 y 4 en los escenarios de desarrollo. Decidido por Guillermo el 29 de noviembre de 2026, antes de cualquier búsqueda. Especificado en `especificacion_agente.md` v1.1, sección 8 |
+
 ---
 
 ## 3. Pendientes
 
 | Tema | Qué falta decidir | Origen |
 |---|---|---|
-| Valor del presupuesto | Si 1000 sigue siendo adecuado al contar las simulaciones internas, y en qué unidad (episodios o pasos simulados) | Precisión 2.1 |
-| Margen de seguridad | Definición y normalización de la heurística, que el avance nombró sin definir | Avance, sección Técnica |
-| Congelamiento | Contenido definido en la sección 6 de `especificacion_perturbaciones.md` v1.2 (menú, rangos, escenarios, división, definición de falla distinta y semillas). Falta la etiqueta de git, que autoriza Guillermo | Observación 3 de la profesora |
+| Congelamiento | Contenido definido en la sección 9 de `especificacion_agente.md` v1.1 (precisión 2.17). Faltan las etiquetas `entornocongelado` y `resultadosfinales`, que autoriza Guillermo | Observación 3 de la profesora |
 
 ---
 
@@ -177,9 +223,13 @@ Las entradas se agrupan en tres tipos. Los **cambios** modifican algo declarado.
 
 - Bar-Shalom, Y. y Tse, E. (1974). Dual effect, certainty equivalence, and separation in stochastic control. *IEEE Transactions on Automatic Control*, 19(5), 494–500.
 - Baukal, C. E. y Schwartz, R. E. (eds.) (2003). *Industrial Burners Handbook*. CRC Press.
+- Browne, C. B. et al. (2012). A survey of Monte Carlo tree search methods. *IEEE Transactions on Computational Intelligence and AI in Games*, 4(1), 1–43.
 - Corso, A., Moss, R., Koren, M., Lee, R. y Kochenderfer, M. J. (2021). A survey of algorithms for black-box safety validation of cyber-physical systems. *Journal of Artificial Intelligence Research*, 72, 377–428.
 - Dukelow, S. G., Lipták, B. G., Cheng, X. y Meeker, R. H. (2006). Boiler control and optimization. En B. G. Lipták (ed.), *Instrument Engineers' Handbook, Vol. 2*, 4.ª ed., sección 8.6. CRC Press.
+- Kocsis, L. y Szepesvári, C. (2006). Bandit based Monte-Carlo planning. *Proceedings of ECML*, 282–293.
 - Pellegrinetti, G. y Bentsman, J. (1996). Nonlinear control oriented boiler modeling: A benchmark problem for controller design. *IEEE Transactions on Control Systems Technology*, 4(1), 57–64.
 - Skogestad, S. (2003). Simple analytic rules for model reduction and PID controller tuning. *Journal of Process Control*, 13(4).
+- Spearman, C. (1904). The proof and measurement of association between two things. *The American Journal of Psychology*, 15(1), 72–101.
 - Thrun, S., Burgard, W. y Fox, D. (2005). *Probabilistic Robotics*. MIT Press.
+- Wilcoxon, F. (1945). Individual comparisons by ranking methods. *Biometrics Bulletin*, 1(6), 80–83.
 - Zeller, A. y Hildebrandt, R. (2002). Simplifying and isolating failure-inducing input. *IEEE Transactions on Software Engineering*, 28(2), 183–200.

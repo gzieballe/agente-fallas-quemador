@@ -138,6 +138,21 @@ Símbolos de `docs/especificacion_estimacion.md` v1.1, sección 10.
 | $\hat{\eta}_k$ | Fluctuación de carga estimada, $D_k - D^{\mathrm{ag}}_k$ | normalizado | `eta_est` |
 | $w$ | Peso de un punto de la grilla | — | `pesos` |
 
+## Agente y protocolo
+
+Símbolos de `docs/especificacion_agente.md` v1.1, sección 14. $J$, $T_{\mathrm{hor}}$ y $C_{\mathrm{p}}$ se eligieron para no chocar con $M_k$, $H_k$ y $c_k$ de la planta.
+
+| Símbolo | Significado | Unidad | Nombre en el código |
+|---|---|---|---|
+| $B$ | Presupuesto por método y escenario | pasos | `presupuesto` |
+| $m_k$ | Margen de seguridad | — | `margen` |
+| $r$ | Recompensa de una simulación interna | — | `recompensa` |
+| $K$ | Simulaciones internas de MCTS por decisión | — | `K` |
+| $J$ | Simulaciones de la búsqueda voraz por acción | — | `J` |
+| $T_{\mathrm{hor}}$ | Horizonte de las simulaciones internas | s | `T_hor` |
+| $C_{\mathrm{p}}$ | Constante de exploración de UCT | — | `C_p` |
+| $n_a$, $N$ | Visitas de la acción $a$ y visitas totales del nodo | — | `n_a`, `N` |
+
 ## Símbolos generales
 
 Símbolos de la especificación que no son variables del modelo. Aparecen en las pruebas y en la justificación de los parámetros.
@@ -159,7 +174,7 @@ Símbolos de la especificación que no son variables del modelo. Aparecen en las
 
 1. En figuras, ejes y leyendas usan los símbolos de esta tabla, por ejemplo $C_{kF}$ y no $C_F$.
 2. En el código se usan los nombres de la última columna. Los comentarios que remiten a una ecuación pueden usar el nombre del código.
-3. Los símbolos del agente se agregarán a esta tabla cuando se apruebe su especificación. Los de las perturbaciones y los escenarios están en la sección Ambiente y escenarios, y los de la estimación de estado en la sección Estimación de estado.
+3. Los símbolos de las perturbaciones y los escenarios están en la sección Ambiente y escenarios, los de la estimación de estado en la sección Estimación de estado y los del agente y el protocolo experimental en la sección Agente y protocolo.
 4. Un símbolo sin subíndice $k$ designa la señal completa, y con subíndice $k$ designa su valor en el paso $k$. Por ejemplo, $F$ es la trayectoria del caudal real de gas y $F_k$ es su valor en el paso $k$.
 5. Las magnitudes sin marca son reales, la tilde marca magnitudes medidas y el sombrero magnitudes supuestas por el controlador o estimadas por el agente. Por ejemplo, $F_k$ es el caudal real de gas, $\tilde{F}_k$ el que reporta el medidor, $\hat{R}_{\mathrm{st}}$ el aire estequiométrico que supone el controlador y $\hat{\theta}$ el retardo que estima el agente. La falla se evalúa siempre sobre magnitudes reales.
 6. $M_k$ es una magnitud real, el estado físico de la celda del analizador, que responde con retardo y sin sesgo. Lo que el analizador reporta es $\tilde{M}_k$. Se describe como "respuesta del analizador" y no como "fracción de $\mathrm{O_2}$ medida". El nombre `M` del código no cambia.
