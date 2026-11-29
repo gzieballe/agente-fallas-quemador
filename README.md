@@ -7,7 +7,7 @@ En la etapa actual están implementados la planta, el controlador en lazo cerrad
 - [`especificacion_planta.md`](docs/especificacion_planta.md) (v1.2). En este documento "§" remite a sus secciones.
 - [`especificacion_controlador.md`](docs/especificacion_controlador.md) (v1.1), que especifica el controlador y la extensión de la planta con perturbaciones y mediciones. En este documento "C§" remite a sus secciones.
 - [`especificacion_perturbaciones.md`](docs/especificacion_perturbaciones.md) (v1.2), que especifica el menú de perturbaciones, los escenarios, el ruido, la fluctuación de carga, la interfaz con el agente y la clasificación de fallas. En este documento "P§" remite a sus secciones.
-- [`especificacion_estimacion.md`](docs/especificacion_estimacion.md) (v1.0), que especifica la estimación de los parámetros ocultos y del estado de la planta. En este documento "E§" remite a sus secciones.
+- [`especificacion_estimacion.md`](docs/especificacion_estimacion.md) (v1.1), que especifica la estimación de los parámetros ocultos y del estado de la planta. En este documento "E§" remite a sus secciones.
 
 Los símbolos siguen [`docs/notacion.md`](docs/notacion.md), que también da el nombre en el código de cada símbolo.
 
@@ -284,7 +284,7 @@ En la prueba 5, por decisión de Guillermo, el criterio de la media se amplió d
 |---|---|---|---|
 | 1 | Identificación con excitación | `test_identificacion.py::test_01_*` | Aprobada en los conjuntos nominal, mínimo y máximo |
 | 2 | Suma de los bloques en serie | `test_identificacion.py::test_02_*` | Aprobada en los tres conjuntos |
-| 3 | Sin excitación no se aprende | `test_identificacion.py::test_03_*` | **Falla**, marcada como fallo esperado estricto sin ajustar el umbral, a la espera de la decisión de Guillermo. Con ruido de medición y $\eta = 0$, el temblor de los selectores y la deriva de $u_k$ excitan la planta |
+| 3 | Calibración | `test_identificacion.py::test_03_calibracion` | Aprobada. Con excitación, el valor verdadero de $\theta$, $\tau_F$ y $\tau_A$ queda en el intervalo central de 90 % en 9 de 9 corridas. Sin excitación, $\theta$ y $\tau_A$ en 9 de 9 y $\tau_F$ en 7 de 9 |
 | 4 | Persistencia | `test_estimacion.py::test_04_persistencia` | Aprobada |
 | 5 | Determinismo | `test_estimacion.py::test_05_determinismo` | Aprobada, bit a bit |
 | 6 | Estado reconstruido | `test_estimacion.py::test_06_estado_reconstruido` | Aprobada. Sin ruido, las cadenas reproducen la planta con error menor que $10^{-12}$ |
@@ -332,4 +332,6 @@ En la prueba 5, por decisión de Guillermo, el criterio de la media se amplió d
 25. **Estado reconstruido sin repetir la simulación.** Las medianas son puntos de las grillas, así que el estado con las medianas es el que ya se simuló para ese punto desde el inicio del episodio con las entradas observadas (E§5). $u_{k+1}$ se calcula con `paso_controlador` a partir de la última observación.
 26. **Mediana en una grilla.** Es el menor valor de la grilla con probabilidad acumulada de al menos 0,5.
 27. **Grilla de $\theta$.** Se redondea a 10 decimales para que $n\,\Delta t$ sea múltiplo exacto de $\Delta t$ y la planta de la estimación puntual no advierta un redondeo del retardo.
-28. **Prueba 3 de E§9.** Usa la planta nominal, $\eta = 0$ y ruido de medición (decisión de Guillermo). La prueba 1 usa los conjuntos nominal, mínimo y máximo, con ruido y fluctuación de semillas propias de la prueba.
+28. **Pruebas 1 y 3 de E§9.** La prueba 1 usa los conjuntos nominal, mínimo y máximo, con ruido y fluctuación de semillas propias de la prueba. La prueba 3 de la v1.0 (sin excitación no se aprende) falló porque la entrada del oxígeno usaba caudales medidos, y $\theta$ se concentraba lejos del valor verdadero. En la v1.1 se reemplazó por una de calibración.
+29. **Entrada del oxígeno (E§3 y E§4.4, v1.1).** En cada bloque se actualizan primero las cadenas de gas y aire. La entrada del oxígeno se calcula con los caudales que predicen para el bloque los puntos de las nuevas medianas de $\tau_F$ y $\tau_A$, simulados desde el inicio del episodio. La historia de $H$ de bloques anteriores no se recalcula si las medianas cambian.
+30. **Calibración (prueba 3 de E§9, v1.1).** Las 9 corridas son los 3 conjuntos de la prueba 1 por 3 semillas propias, en dos condiciones: con la excitación de E§8, y sin excitación ($\eta = 0$, ruido y sin acciones). El intervalo central de 90 % es la unión de las celdas de los puntos de la grilla entre los cuantiles 5 % y 95 %, con bordes en el punto medio entre vecinos (geométrico para $\theta$), porque el valor verdadero no suele caer sobre un punto de la grilla.

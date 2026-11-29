@@ -1,4 +1,4 @@
-"""Estimación de estado (especificacion_estimacion.md v1.0)."""
+"""Estimación de estado (especificacion_estimacion.md v1.1)."""
 
 import copy
 import dataclasses

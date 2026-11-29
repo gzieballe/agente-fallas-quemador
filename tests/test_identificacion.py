@@ -1,4 +1,4 @@
-"""Identificación (especificacion_estimacion.md v1.0, sección 9, pruebas 1 a 3).
+"""Identificación (especificacion_estimacion.md v1.1, sección 9, pruebas 1 a 3).
 
 Los criterios se fijaron antes de implementar y no se ajustan (sección 9). Los datos se generan
 con parámetros conocidos y con ruido y fluctuación de semillas propias de estas pruebas, no de

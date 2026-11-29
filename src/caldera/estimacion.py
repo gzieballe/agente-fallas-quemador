@@ -1,4 +1,4 @@
-"""Estimación de estado del agente (especificacion_estimacion.md v1.0).
+"""Estimación de estado del agente (especificacion_estimacion.md v1.1).
 
 Filtro de histograma por cadenas (Thrun, Burgard y Fox, 2005, cap. 4). La planta se separa en
 tres cadenas independientes (sección 3): gas (tau_F), aire (tau_A) y oxígeno (tau_H, theta,

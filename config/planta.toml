@@ -154,7 +154,7 @@ log_uniformes = ["theta"]
 metodo = "eliminacion"
 
 [estimacion]
-# Estimación de estado: especificacion_estimacion.md v1.0, sección 4.1 (requisito 7.4).
+# Estimación de estado: especificacion_estimacion.md v1.1, sección 4.1 (requisito 7.4).
 # Número de puntos de la grilla de cada parámetro. Los rangos son los de [rangos] y el de tau_M
 # de [escenarios]. Valores iniciales de la especificación; si la medición de la sección 8 muestra
 # que no alcanzan, Guillermo decide otros.
