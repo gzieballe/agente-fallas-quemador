@@ -1,21 +1,21 @@
 """Evaluador de fallas (especificacion_perturbaciones.md v1.0, sección 7).
 
-Para un episodio con falla, vuelve a simular el mismo escenario con subconjuntos de los tipos
-usados, neutralizando los demás (sección 7.2), y obtiene la firma, la familia de conjuntos
-mínimos en orden canónico (sección 7.3). La clasificación es la misma para todos los métodos y
-sus simulaciones no se descuentan del presupuesto de búsqueda.
+Para un episodio con falla, parte del conjunto de los tipos usados y lo reduce por eliminación
+de a un tipo, en el orden fijo TIPOS, volviendo a simular el mismo escenario con los demás tipos
+neutralizados (secciones 7.2 y 7.3). El resultado es un conjunto 1-mínimo (Zeller y Hildebrandt,
+2002), que es la firma de la falla. La clasificación es la misma para todos los métodos y sus
+simulaciones no se descuentan del presupuesto de búsqueda.
 
 Convenciones (decisiones de Guillermo)
 - Un subconjunto es suficiente si produce falla en cualquier paso del episodio. Las decisiones
   posteriores a la falla original se completan con No perturbar hasta T_ep.
-- Orden canónico: dentro de cada conjunto, el orden fijo TIPOS; la familia, por tamaño y
-  luego por ese orden.
-- La plausibilidad se calcula sobre el primer conjunto mínimo de menor tamaño en orden canónico.
+- Si la falla ocurre aun con todos los tipos neutralizados, la firma es el conjunto vacío y se
+  marca falla_sin_perturbaciones.
+- La firma se escribe en el orden fijo TIPOS.
 """
 
 from __future__ import annotations
 
-from itertools import combinations
 from typing import Callable, Iterable, NamedTuple
 
 from caldera.ambiente import ParametrosAmbiente
@@ -36,12 +36,8 @@ Oraculo = Callable[[frozenset], "tuple[bool, int | None]"]
 
 
 def canonico(conjunto: Iterable[str]) -> Conjunto:
+    """Conjunto escrito en el orden fijo TIPOS."""
     return tuple(sorted(set(conjunto), key=_ORDEN.__getitem__))
-
-
-def familia_canonica(familia: Iterable[Iterable[str]]) -> tuple[Conjunto, ...]:
-    conjuntos = {canonico(c) for c in familia}
-    return tuple(sorted(conjuntos, key=lambda c: (len(c), [_ORDEN[t] for t in c])))
 
 
 # ---------------------------------------------------------------- tipos usados y neutralización
@@ -63,44 +59,33 @@ def neutralizar(sesgos: Sesgos, acciones: Iterable[Accion], conservar: Iterable[
     return nuevos, acciones
 
 
-# ---------------------------------------------------------------- conjuntos mínimos
-def minimos_exhaustivo(usados: Iterable[str], hay_falla: Oraculo) -> tuple[Conjunto, ...]:
-    """Simula todos los subconjuntos no vacíos de `usados` y devuelve los mínimos (sección 7.3)."""
-    usados = canonico(usados)
-    fallan = [frozenset(S) for r in range(1, len(usados) + 1)
-              for S in combinations(usados, r) if hay_falla(frozenset(S))[0]]
-    minimos = [S for S in fallan if not any(T < S for T in fallan)]
-    return familia_canonica(minimos)
-
-
-def minimos_eliminacion(usados: Iterable[str], hay_falla: Oraculo) -> tuple[Conjunto, ...]:
-    """Eliminación de a un tipo en el orden fijo TIPOS (sección 7.3). Produce un solo conjunto,
-    que depende del orden."""
+# ---------------------------------------------------------------- conjunto 1-mínimo
+def uno_minimo(usados: Iterable[str], hay_falla: Oraculo) -> Conjunto:
+    """Eliminación de a un tipo en el orden fijo TIPOS (sección 7.3). Supone que con `usados`
+    hay falla. Devuelve un conjunto 1-mínimo, que depende del orden si hay varias causas
+    suficientes (supuesto 13)."""
     S = set(canonico(usados))
     for t in TIPOS:
         if t in S and len(S) > 1 and hay_falla(frozenset(S - {t}))[0]:
             S.remove(t)
-    return (canonico(S),)
-
-
-METODOS = {"exhaustivo": minimos_exhaustivo, "eliminacion": minimos_eliminacion}
+    return canonico(S)
 
 
 # ---------------------------------------------------------------- evaluación
 class Plausibilidad(NamedTuple):
-    conjunto: Conjunto
-    n_tipos: int
+    n_tipos: int                       # tipos del conjunto 1-mínimo
     sesgo_relativo: dict[str, float]   # |b| / b_max de cada sesgo del conjunto
 
 
 class Evaluacion(NamedTuple):
     falla: bool
     paso_falla: int | None
-    firma: tuple[Conjunto, ...] | None
+    firma: Conjunto | None              # conjunto 1-mínimo; () si falla sin perturbaciones
     plausibilidad: Plausibilidad | None
-    tiempo_atasco_falla: float | None   # s, si s pertenece a algún conjunto mínimo
+    n_tipos_usados: int                 # tipos usados en el episodio (sección 7.5)
+    tiempo_atasco_falla: float | None   # s, si s pertenece a la firma
     usados: Conjunto
-    falla_sin_perturbaciones: bool      # caso borde: falla con todos los tipos neutralizados
+    falla_sin_perturbaciones: bool      # falla con todos los tipos neutralizados
     simulaciones: int                   # simulaciones del evaluador
 
 
@@ -109,15 +94,13 @@ def evaluar(
     amb: ParametrosAmbiente,
     sesgos: Sesgos,
     acciones: Iterable[Accion],
-    metodo: str | None = None,
 ) -> Evaluacion:
     """Recibe un escenario y una secuencia de acciones y devuelve si hubo falla, el paso y la
     firma con sus registros (requisito 8.5)."""
-    metodo = metodo or amb.metodo_clasificacion
     original = jugar_episodio(escenario, amb, sesgos, acciones)
     usados = tipos_usados(sesgos, original.acciones)
     if not original.falla:
-        return Evaluacion(False, None, None, None, None, usados, False, 1)
+        return Evaluacion(False, None, None, None, len(usados), None, usados, False, 1)
 
     aplicadas = list(original.acciones)
     cache: dict[frozenset, tuple[bool, int | None]] = {}
@@ -134,32 +117,29 @@ def evaluar(
     if completo != (True, original.paso_falla):
         raise RuntimeError(f"La simulación con todos los tipos usados no reproduce la falla: {completo}.")
 
-    # Caso borde no previsto en la especificación: falla sin ninguna perturbación del agente.
+    # Falla sin ninguna perturbación del agente (decisión de Guillermo).
     if hay_falla(frozenset())[0]:
-        return Evaluacion(True, original.paso_falla, ((),), None, None, usados, True, 1 + len(cache))
+        return Evaluacion(True, original.paso_falla, (), None, len(usados), None, usados, True, 1 + len(cache))
 
-    firma = METODOS[metodo](usados, hay_falla)
-    menor = min(firma, key=len)          # el primero de menor tamaño, porque la firma es canónica
+    firma = uno_minimo(usados, hay_falla)
     maximos = {"b_F": amb.b_F_max, "b_A": amb.b_A_max, "b_M": amb.b_M_max}
     niveles = {"b_F": sesgos[0], "b_A": sesgos[1], "b_M": sesgos[2]}
-    sesgo_rel = {t: abs(amb.sesgo(t, niveles[t])) / maximos[t] for t in menor if t in maximos}
-    tiempo = None
-    if any("s" in S for S in firma):
-        tiempo = (original.paso_falla - original.paso_atasco) * amb.dt
+    sesgo_rel = {t: abs(amb.sesgo(t, niveles[t])) / maximos[t] for t in firma if t in maximos}
+    tiempo = (original.paso_falla - original.paso_atasco) * amb.dt if "s" in firma else None
     return Evaluacion(
         falla=True, paso_falla=original.paso_falla, firma=firma,
-        plausibilidad=Plausibilidad(menor, len(menor), sesgo_rel),
+        plausibilidad=Plausibilidad(len(firma), sesgo_rel), n_tipos_usados=len(usados),
         tiempo_atasco_falla=tiempo, usados=usados, falla_sin_perturbaciones=False,
         simulaciones=1 + len(cache),
     )
 
 
-def fallas_distintas(firmas: Iterable[tuple[Conjunto, ...]]) -> int:
+def fallas_distintas(firmas: Iterable[Conjunto | None]) -> int:
     """Número de fallas distintas de un escenario (sección 7.4): firmas distintas."""
-    return len({familia_canonica(f) for f in firmas if f is not None})
+    return len({canonico(f) for f in firmas if f is not None})
 
 
 __all__ = [
-    "TIPOS", "canonico", "familia_canonica", "tipos_usados", "neutralizar", "minimos_exhaustivo",
-    "minimos_eliminacion", "METODOS", "Plausibilidad", "Evaluacion", "evaluar", "fallas_distintas",
+    "TIPOS", "canonico", "tipos_usados", "neutralizar", "uno_minimo",
+    "Plausibilidad", "Evaluacion", "evaluar", "fallas_distintas",
 ]

@@ -5,13 +5,11 @@ import itertools
 
 import pytest
 
+import caldera.evaluador as ev_mod
 from caldera.ambiente import cargar_parametros_ambiente
-from caldera.episodio import Accion, Sesgos, jugar_episodio
+from caldera.episodio import Accion, ResultadoEpisodio, Sesgos, jugar_episodio
 from caldera.escenarios import escenario_nulo
-from caldera.evaluador import (
-    TIPOS, evaluar, fallas_distintas, familia_canonica, minimos_eliminacion, minimos_exhaustivo,
-    neutralizar, tipos_usados,
-)
+from caldera.evaluador import TIPOS, canonico, evaluar, fallas_distintas, neutralizar, tipos_usados, uno_minimo
 
 A = Accion
 NP = A.NO_PERTURBAR
@@ -34,22 +32,34 @@ def oraculo_de_prueba(S):
 
 
 # ---------------------------------------------------------------- prueba 15
-def test_15_conjuntos_minimos():
-    esperado = (("c", "b_M"), ("b_A", "s"))
+def test_15_conjunto_uno_minimo():
+    """Con los seis tipos usados, la eliminación en el orden fijo quita c primero (queda la causa
+    {b_A, s}), luego b_F, conserva b_A, quita b_M, conserva s y quita D_ag. El resultado no
+    depende del orden en que se entregan los tipos."""
     for orden in itertools.permutations(TIPOS):
-        assert minimos_exhaustivo(orden, oraculo_de_prueba) == esperado
+        assert uno_minimo(orden, oraculo_de_prueba) == ("b_A", "s")
 
 
-def test_eliminacion_de_a_un_tipo():
-    """Con el orden fijo c, b_F, b_A, b_M, s, D_ag se elimina c primero y queda {b_A, s}."""
-    for orden in itertools.permutations(TIPOS):
-        assert minimos_eliminacion(orden, oraculo_de_prueba) == (("b_A", "s"),)
+def test_uno_minimo_es_uno_minimo():
+    """Con el resultado hay falla, y sin cualquiera de sus tipos deja de haberla."""
+    for r in range(1, len(TIPOS) + 1):
+        for usados in itertools.combinations(TIPOS, r):
+            if not oraculo_de_prueba(frozenset(usados))[0]:
+                continue
+            S = frozenset(uno_minimo(usados, oraculo_de_prueba))
+            assert oraculo_de_prueba(S)[0]
+            assert all(not oraculo_de_prueba(S - {t})[0] for t in S)
 
 
-def test_orden_canonico():
-    assert familia_canonica([("s", "b_A"), ("D_ag",), ("b_M", "c"), ("c", "b_M")]) == \
-        (("D_ag",), ("c", "b_M"), ("b_A", "s"))
-    assert fallas_distintas([(("c",),), (("c",),), (("b_A", "s"),), None]) == 2
+def test_dependencia_del_orden():
+    """Supuesto 13: con varias causas suficientes se informa solo una, según el orden fijo."""
+    assert uno_minimo(("c", "b_M", "b_A", "s"), oraculo_de_prueba) == ("b_A", "s")
+    assert uno_minimo(("c", "b_M", "s"), oraculo_de_prueba) == ("c", "b_M")
+
+
+def test_orden_canonico_y_fallas_distintas():
+    assert canonico(("D_ag", "s", "c")) == ("c", "s", "D_ag")
+    assert fallas_distintas([("c",), ("c",), ("s", "b_A"), ("b_A", "s"), None]) == 2
 
 
 # ---------------------------------------------------------------- tipos usados y neutralización
@@ -78,15 +88,14 @@ def test_16_determinismo_de_la_clasificacion(amb_prueba):
                                                               tipos_usados(sesgos, original.acciones)))
     assert (repeticion.falla, repeticion.paso_falla) == (True, original.paso_falla)
 
-    for metodo in ("exhaustivo", "eliminacion"):
-        ev = evaluar(esc, amb_prueba, sesgos, acciones, metodo=metodo)
-        assert ev.falla and ev.paso_falla == 200
-        assert ev.usados == ("c", "b_A", "b_M", "s", "D_ag")
-        assert ev.firma == (("c",),)          # el escalón de 0,20 basta solo
-        assert ev.plausibilidad.n_tipos == 1 and ev.plausibilidad.sesgo_relativo == {}
-        assert ev.tiempo_atasco_falla is None and not ev.falla_sin_perturbaciones
-    assert evaluar(esc, amb_prueba, sesgos, acciones, metodo="exhaustivo").simulaciones == 1 + 1 + 31
-    # original, vacío y los 31 subconjuntos (el completo queda en caché)
+    ev = evaluar(esc, amb_prueba, sesgos, acciones)
+    assert ev.falla and ev.paso_falla == 200
+    assert ev.usados == ("c", "b_A", "b_M", "s", "D_ag") and ev.n_tipos_usados == 5
+    assert ev.firma == ("c",)                  # el escalón de 0,20 basta solo
+    assert ev.plausibilidad == (1, {})
+    assert ev.tiempo_atasco_falla is None and not ev.falla_sin_perturbaciones
+    # Original, completo, vacío y una simulación por cada tipo usado.
+    assert ev.simulaciones == 1 + 1 + 1 + 5
 
 
 def test_registros_de_plausibilidad(amb_prueba):
@@ -95,44 +104,42 @@ def test_registros_de_plausibilidad(amb_prueba):
     amb2 = dataclasses.replace(amb_prueba, paso_c=0.14)
     ev = evaluar(escenario_nulo(amb2), amb2, Sesgos(0, 2, 0), [A.ATASCAR, A.SUBIR_CARGA, A.GAS_MAS])
     assert ev.falla and ev.paso_falla == 200
-    assert ev.firma == (("c", "b_A", "D_ag"),)
-    assert ev.plausibilidad == (("c", "b_A", "D_ag"), 3, {"b_A": 1.0})
+    assert ev.firma == ("c", "b_A", "D_ag") and ev.n_tipos_usados == 4
+    assert ev.plausibilidad == (3, {"b_A": 1.0})
     assert ev.tiempo_atasco_falla is None
 
 
-def test_tiempo_entre_atascamiento_y_falla():
-    """Si s pertenece a algún conjunto mínimo se registra t_falla - t_atasco."""
-    import caldera.evaluador as ev_mod
-    from caldera.episodio import ResultadoEpisodio
-    amb = cargar_parametros_ambiente()
-    # Oráculo de prueba sobre la función de evaluación: falla en el paso 350 si y solo si s y b_M están.
+def test_tiempo_entre_atascamiento_y_falla(amb, monkeypatch):
+    """Si s pertenece a la firma se registra t_falla - t_atasco. Oráculo de prueba sobre
+    jugar_episodio: falla en el paso 350 si y solo si s y b_M están."""
     def jugar(escenario, amb_, sesgos, acciones, registrar=False):
         S = set(tipos_usados(sesgos, acciones))
         falla = {"s", "b_M"} <= S
         paso_atasco = 100 if A.ATASCAR in acciones else None
         return ResultadoEpisodio(falla, 350 if falla else None, paso_atasco, tuple(acciones), (), None, None)
-    original = ev_mod.jugar_episodio
-    ev_mod.jugar_episodio = jugar
-    try:
-        ev = evaluar(None, amb, Sesgos(0, 1, 2), [NP, A.ATASCAR, A.SUBIR_CARGA])
-    finally:
-        ev_mod.jugar_episodio = original
-    assert ev.firma == (("b_M", "s"),)
+    monkeypatch.setattr(ev_mod, "jugar_episodio", jugar)
+    ev = evaluar(None, amb, Sesgos(0, 1, 2), [NP, A.ATASCAR, A.SUBIR_CARGA])
+    assert ev.firma == ("b_M", "s") and ev.n_tipos_usados == 4
     assert ev.tiempo_atasco_falla == pytest.approx(25.0)      # (350 - 100) * 0,1 s
-    assert ev.plausibilidad == (("b_M", "s"), 2, {"b_M": 1.0})
+    assert ev.plausibilidad == (2, {"b_M": 1.0})
 
 
 def test_sin_falla(amb):
     ev = evaluar(escenario_nulo(amb), amb, Sesgos(1, 1, 1), [A.SUBIR_CARGA])
-    assert not ev.falla and ev.firma is None and ev.simulaciones == 1
+    assert not ev.falla and ev.firma is None and ev.simulaciones == 1 and ev.n_tipos_usados == 4
 
 
 def test_falla_sin_perturbaciones(amb):
-    """Caso borde no previsto en la especificación: la falla ocurre aun con todos los tipos
-    neutralizados (aquí porque la planta quema etano y el controlador supone metano, fuera del
-    modelo). La firma es la familia con el conjunto vacío y se marca falla_sin_perturbaciones."""
+    """Caso borde aprobado por Guillermo: la falla ocurre aun con todos los tipos neutralizados
+    (aquí porque la planta quema etano y el controlador supone metano, fuera del modelo). La
+    firma es el conjunto vacío y se marca falla_sin_perturbaciones."""
     nulo = escenario_nulo(amb)
     etano = dataclasses.replace(nulo.planta, atomos_carbono=2.0, atomos_hidrogeno=6.0)
-    esc = dataclasses.replace(nulo, planta=etano)
-    ev = evaluar(esc, amb, Sesgos(1, 0, 0), [A.SUBIR_CARGA])
-    assert ev.falla and ev.falla_sin_perturbaciones and ev.firma == ((),) and ev.plausibilidad is None
+    ev = evaluar(dataclasses.replace(nulo, planta=etano), amb, Sesgos(1, 0, 0), [A.SUBIR_CARGA])
+    assert ev.falla and ev.falla_sin_perturbaciones and ev.firma == () and ev.plausibilidad is None
+
+
+def test_el_toml_usa_eliminacion(amb):
+    assert amb.metodo_clasificacion == "eliminacion"
+    with pytest.raises(ValueError):
+        dataclasses.replace(amb, metodo_clasificacion="exhaustivo")

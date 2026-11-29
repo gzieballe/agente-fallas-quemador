@@ -57,7 +57,7 @@ class ParametrosAmbiente:
     rangos: dict[str, tuple[float, float]] = field(compare=False)   # parámetros ocultos, sección 4.1
     log_uniformes: tuple[str, ...] = ()
     # --- [clasificacion], sección 7.3 ---
-    metodo_clasificacion: str = "exhaustivo"
+    metodo_clasificacion: str = "eliminacion"
     # --- Planta nominal y controlador (dt, fracción de carga nominal, D_min y D_max) ---
     controlador: ParametrosControlador = field(default=None, repr=False)
 
@@ -92,8 +92,9 @@ class ParametrosAmbiente:
         for nombre, (bajo, alto) in self.rangos.items():
             if not 0 < bajo <= alto:
                 raise ValueError(f"Rango inválido para {nombre}: [{bajo}, {alto}].")
-        if self.metodo_clasificacion not in ("exhaustivo", "eliminacion"):
-            raise ValueError(f"Método de clasificación desconocido: {self.metodo_clasificacion}.")
+        if self.metodo_clasificacion != "eliminacion":
+            raise ValueError(f"Método de clasificación no válido: {self.metodo_clasificacion}; "
+                             "la sección 7.3 usa solo la eliminación de a un tipo.")
         for nombre in self.log_uniformes:
             if nombre not in self.rangos:
                 raise ValueError(f"{nombre} figura como log-uniforme pero no tiene rango.")
