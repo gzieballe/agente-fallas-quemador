@@ -52,16 +52,32 @@ Las entradas se agrupan en tres tipos. Los **cambios** modifican algo declarado.
 | | |
 |---|---|
 | **Avance** | "Controlador PID de la razón aire/combustible con límites cruzados" |
-| **Ahora** | Control en cascada. Un PI lento sobre la fracción de $\mathrm{O_2}$ medida ajusta la razón aire/combustible deseada, con un limitador. Selectores de mínimo y máximo implementan los límites cruzados sobre los caudales medidos. Los lazos de caudal de gas y aire se representan con bloques de primer orden de constantes $\tau_F$ y $\tau_A$ |
-| **Justificación** | Es la estructura estándar del control de combustión en calderas (Lipták, 2006, pp. 1577 y 1615–1616). El PID declarado en el avance corresponde al PI sobre el $\mathrm{O_2}$, que se sintonizará con la regla SIMC (Skogestad, 2003) |
+| **Ahora** | Control en cascada con límites cruzados y corrección de $\mathrm{O_2}$ solo integral. La corrección actúa sobre la fracción de $\mathrm{O_2}$ medida por el analizador, $\tilde{M}_k$, y ajusta la razón aire/combustible deseada, con un limitador. Selectores de mínimo y máximo implementan los límites cruzados sobre los caudales medidos. Los lazos de caudal de gas y aire se representan con bloques de primer orden de constantes $\tau_F$ y $\tau_A$ |
+| **Justificación** | Es la estructura estándar del control de combustión en calderas (Lipták, 2006, pp. 1577 y 1615–1616). La corrección es solo integral porque, con selectores de límites cruzados, una acción proporcional reaccionaría a las subidas de $\mathrm{O_2}$ de cada cambio de carga y anularía la seguridad que entregan los selectores (Lipták, 2006, pp. 1615–1616). Un integrador puro es un caso particular del PID declarado en el avance. Su ganancia se calcula con la regla SIMC (Skogestad, 2003). Especificado en `especificacion_controlador.md` v1.0, sección 4 |
 
 ### 2.3 Modelo de la planta
 
 | | |
 |---|---|
 | **Avance** | "Simulador de orden reducido de una cámara de combustión" |
-| **Ahora** | Especificado en `especificacion_planta.md` v1.0. Combustible metano, $\mathrm{O_2}$ en base húmeda coherente con un analizador de zirconia in situ, $\lambda_{\mathrm{nom}} = 1{,}15$, cuatro bloques de primer orden y un retardo de transporte, todos con fuente y rango. Se excluye el lado de agua y vapor, y la demanda de fuego se trata como señal externa |
+| **Ahora** | Especificado en `especificacion_planta.md` v1.2. Combustible metano, $\mathrm{O_2}$ en base húmeda coherente con un analizador de zirconia in situ, $\lambda_{\mathrm{nom}} = 1{,}15$, cuatro bloques de primer orden y un retardo de transporte, todos con fuente y rango. Se excluye el lado de agua y vapor, y la demanda de fuego se trata como señal externa |
 | **Justificación** | Observación 3 de la profesora, que pide justificar la plausibilidad física de parámetros y fallas. Cada valor tiene una fuente publicada, y la respuesta del modelo ante un escalón de gas (6,4 s hasta el 63 %) concuerda con la identificada en una caldera real (≈ 6,5 s, Pellegrinetti y Bentsman, 1996) |
+
+### 2.4 Actuadores del agente
+
+| | |
+|---|---|
+| **Avance** | Mencionaba "retardo o atascamiento del dámper" entre las acciones del agente |
+| **Ahora** | El atascamiento del dámper se implementa como perturbación de la planta, $s_k$. La lentitud del dámper se representa variando $\tau_A$ entre escenarios. Se agregan como vías de error los sesgos de los medidores de caudal de gas y aire, $b_{kF}$ y $b_{kA}$, y el sesgo del analizador, $b_{kM}$, junto con el cambio de composición del gas, $c_k$ |
+| **Justificación** | Sin sesgos en los medidores de caudal, los selectores compensan completamente un dámper atascado, porque el gas nunca sube por sobre lo que permite el aire medido. Especificado en `especificacion_controlador.md` v1.0, sección 3 |
+
+### 2.5 Medidores de caudal
+
+| | |
+|---|---|
+| **Avance** | No los mencionaba. Figuraban en la tabla de pendientes de este archivo |
+| **Ahora** | La planta entrega los caudales medidos $\tilde{F}_k = (1 + b_{kF})\,F_k$ y $\tilde{A}_k = (1 + b_{kA})\,A_k$, instantáneos y con error multiplicativo, y los selectores de límites cruzados trabajan sobre ellos |
+| **Justificación** | Pendiente resuelto con la sección 3 de `especificacion_controlador.md` v1.0. El error multiplicativo es coherente con la calibración relativa de la medición de aire que describe Lipták (2006, p. 1575) |
 
 ---
 
@@ -70,7 +86,6 @@ Las entradas se agrupan en tres tipos. Los **cambios** modifican algo declarado.
 | Tema | Qué falta decidir | Origen |
 |---|---|---|
 | Estimación de estado | Cómo estima el agente el estado de la planta para inicializar su copia del simulador | Observación 2 de la profesora |
-| Medidores de caudal | Agregarlos a la planta, con la posibilidad de un sesgo como perturbación. Con caudales medidos perfectos, un dámper atascado no produce mezcla rica, porque los selectores lo impiden | Diseño del controlador |
 | Menú de perturbaciones | Magnitudes y fuentes, incluida la variación del poder calorífico del gas, que exige que la composición del combustible pueda cambiar durante el episodio | Avance, sección Actuadores |
 | Valor del presupuesto | Si 1000 sigue siendo adecuado al contar las simulaciones internas, y en qué unidad (episodios o pasos simulados) | Precisión 2.1 |
 | Margen de seguridad | Definición y normalización de la heurística, que el avance nombró sin definir | Avance, sección Técnica |
