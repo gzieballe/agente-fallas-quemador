@@ -1,0 +1,14 @@
+# Registro de uso de IA generativa
+
+Registro de todo uso de herramientas de IA generativa en el proyecto, como base del anexo obligatorio del informe. Cada fila indica qué se pidió, qué se aceptó y qué se modificó o descartó. Las filas de Claude Code las agrega Claude Code al terminar cada tarea. Las filas de Claude en claude.ai las agrega Guillermo.
+
+| Fecha | Herramienta | Etapa | Qué se pidió | Qué se aceptó, modificó o descartó |
+|---|---|---|---|---|
+| 2026-10-06 | Claude Opus 5.5 (claude.ai) | Elección del tema | Opciones de agentes compatibles con el enunciado, cuatro genéricas y cuatro ligadas a mis áreas, y análisis detallado de dos de ellas con hoja de ruta | Elegí la opción de búsqueda de fallas en un controlador de combustión. Descarté la opción basada en vigIA |
+| 2026-10-09 | Claude Opus 5.5 (claude.ai) | Consulta a la profesora | Borrador del correo de consulta, búsqueda bibliográfica sobre la originalidad de la idea y explicación de la búsqueda primero-el-mejor y de MCTS | Reescribí el correo con mi redacción. La búsqueda mostró antecedentes en aviación, vehículos y turbinas, y el resultado de Ernst et al. (2021), que incorporé a la pregunta |
+| 2026-10-18 | Claude Opus 5.5 (claude.ai) | Avance | Borrador del avance en Word y auditoría de cada párrafo, con verificación de afirmaciones y citas | Reescribí los párrafos con mi estilo. Se corrigieron una atribución errónea a [3], la descripción de Ernst et al. y afirmaciones no respaldadas sobre la práctica industrial |
+| 2026-11-28 | Claude Opus 5.5 (claude.ai) | Retroalimentación del avance | Análisis de las tres observaciones de la profesora | Acepté las propuestas de presupuesto total, estimación de estado y congelamiento de parámetros |
+| 2026-11-28 | Claude Opus 5.5 (claude.ai) | Estudio del modelo | Explicaciones de estequiometría, razón de aire, sistemas de primer orden, discretización exacta y retardo de transporte, con derivaciones paso a paso | Material de estudio. Detecté y pedí corregir saltos en las explicaciones |
+| 2026-11-28 | Claude Opus 5.5 (claude.ai) | Fuentes de parámetros | Revisión de Turns (2012), Lipták (2006), Baukal y Schwartz (2003), Pellegrinetti y Bentsman (1996), Emerson (2019), Rotork (2013) y fichas técnicas, para respaldar cada parámetro | Acepté los valores y rangos. Se corrigió la fórmula del $\mathrm{O_2}$ a base húmeda y se excluyó la pérdida de llama |
+| 2026-11-28 | Claude Opus 5.5 (claude.ai) | Especificación de la planta | Redacción de `especificacion_planta.md` | Acepté el documento con ajustes de redacción y notación pedidos por mí (TOML, LaTeX, notación de consignas) |
+| 2026-11-28 | Claude Opus 5.5 (claude.ai) | Auditoría | Revisión del plan y del código de la planta implementada por Claude Code, y diagrama del control en cascada | La auditoría confirmó el modelo y las pruebas, y señaló correcciones de notación y documentación |
