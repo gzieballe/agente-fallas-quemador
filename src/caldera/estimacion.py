@@ -179,17 +179,15 @@ def bloque_de(obs) -> Bloque:
                   obs.b_M, obs.atascado)
 
 
-def entrada_oxigeno(bloque: Bloque, pe: ParametrosEstimacion) -> np.ndarray:
-    """O2_eq(lambda_est_k, c_k), con lambda_est calculada con los caudales medidos corregidos por
-    sus sesgos (sección 3)."""
+def entrada_oxigeno(F: np.ndarray, A: np.ndarray, c: float, pe: ParametrosEstimacion) -> np.ndarray:
+    """O2_eq(lambda_est_k, c_k), con lambda_est calculada con los caudales predichos F y A del
+    bloque (sección 3, v1.1). No usa los caudales medidos."""
     from caldera.estequiometria import o2_equilibrio
     from caldera.planta import razon_de_aire
 
     pn = pe.amb.controlador.planta_nominal
-    F = np.asarray(bloque.F_med) / (1 + bloque.b_F)
-    A = np.asarray(bloque.A_med) / (1 + bloque.b_A)
-    return np.array([o2_equilibrio(razon_de_aire(f, a, bloque.c, pn), bloque.c, pn)
-                     for f, a in zip(F.tolist(), A.tolist())])
+    return np.array([o2_equilibrio(razon_de_aire(f, a, c, pn), c, pn)
+                     for f, a in zip(np.asarray(F).tolist(), np.asarray(A).tolist())])
 
 
 class Predicciones(NamedTuple):
@@ -200,24 +198,37 @@ class Predicciones(NamedTuple):
     M: np.ndarray
 
 
-def simular_cadenas(pc: ParametrosCadenas, estado: EstadoCadenas, bloque: Bloque,
-                    pe: ParametrosEstimacion) -> tuple[EstadoCadenas, Predicciones]:
-    """Simula las tres cadenas durante el bloque, vectorizadas sobre los puntos (requisito 7.6),
-    con las ecuaciones y el orden de `paso` de la planta. Función pura."""
+def simular_caudales(pc: ParametrosCadenas, estado: EstadoCadenas, bloque: Bloque,
+                     pe: ParametrosEstimacion) -> tuple[np.ndarray, np.ndarray]:
+    """Cadenas de gas y aire durante el bloque, vectorizadas sobre los puntos (requisito 7.6), con
+    las ecuaciones de `paso`. Devuelve F y A de forma (L + 1, P): estado al inicio de cada paso y
+    al final del bloque."""
     dt = pe.dt
     L = len(bloque.C_F)
-    a_F, a_A, a_H, a_M = (np.exp(-dt / np.asarray(t, dtype=float)) for t in (pc.tau_F, pc.tau_A, pc.tau_H, pc.tau_M))
+    a_F = np.exp(-dt / np.asarray(pc.tau_F, dtype=float))
+    a_A = np.exp(-dt / np.asarray(pc.tau_A, dtype=float))
     C_F, C_A = np.asarray(bloque.C_F), np.asarray(bloque.C_A)
-    u = entrada_oxigeno(bloque, pe)
-
     F = np.empty((L + 1, len(pc.tau_F)))
     A = np.empty((L + 1, len(pc.tau_A)))
-    H = np.empty((L + 1, len(pc.tau_H)))
-    M = np.empty((L + 1, len(pc.n)))
-    F[0], A[0], H[0], M[0] = estado.F, estado.A, estado.H, estado.M
+    F[0], A[0] = estado.F, estado.A
     for k in range(L):
         F[k + 1] = a_F * F[k] + (1 - a_F) * C_F[k]
         A[k + 1] = A[k] if bloque.atascado else a_A * A[k] + (1 - a_A) * C_A[k]
+    return F, A
+
+
+def simular_oxigeno(pc: ParametrosCadenas, estado: EstadoCadenas, u: np.ndarray,
+                    pe: ParametrosEstimacion) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Cadena del oxígeno con la entrada u_k = O2_eq(lambda_est_k, c_k) del bloque. Devuelve H al
+    final del bloque, la nueva historia de H y M de forma (L + 1, P_O)."""
+    dt = pe.dt
+    L = len(u)
+    a_H = np.exp(-dt / np.asarray(pc.tau_H, dtype=float))
+    a_M = np.exp(-dt / np.asarray(pc.tau_M, dtype=float))
+    H = np.empty((L + 1, len(pc.tau_H)))
+    M = np.empty((L + 1, len(pc.n)))
+    H[0], M[0] = estado.H, estado.M
+    for k in range(L):
         H[k + 1] = a_H * H[k] + (1 - a_H) * u[k]
     # Historia extendida: la columna n_max + k contiene H_k del bloque (k = 0..L-1).
     ext = np.concatenate([estado.historia_H, H[:L].T], axis=1)
@@ -225,7 +236,19 @@ def simular_cadenas(pc: ParametrosCadenas, estado: EstadoCadenas, bloque: Bloque
     for k in range(L):
         entrada = ext[pc.iH, base + k]          # H_{k-n} de cada punto
         M[k + 1] = a_M * M[k] + (1 - a_M) * entrada
-    nuevo = EstadoCadenas(F=F[L], A=A[L], H=H[L], historia_H=ext[:, L:], M=M[L])
+    return H[L], ext[:, L:], M
+
+
+def simular_cadenas(pc: ParametrosCadenas, estado: EstadoCadenas, bloque: Bloque,
+                    pe: ParametrosEstimacion, jF: int = 0, jA: int = 0) -> tuple[EstadoCadenas, Predicciones]:
+    """Simula primero las cadenas de gas y aire y después la del oxígeno, cuya entrada usa los
+    caudales predichos por los puntos jF y jA (sección 4.4, v1.1). Con un solo punto por cadena
+    (cadenas_de_un_punto), jF = jA = 0. Función pura."""
+    F, A = simular_caudales(pc, estado, bloque, pe)
+    L = len(bloque.C_F)
+    u = entrada_oxigeno(F[:L, jF], A[:L, jA], bloque.c, pe)
+    H, historia, M = simular_oxigeno(pc, estado, u, pe)
+    nuevo = EstadoCadenas(F=F[L], A=A[L], H=H, historia_H=historia, M=M[L])
     return nuevo, Predicciones(F=F[:L], A=A[:L], M=M[:L])
 
 
@@ -277,32 +300,42 @@ def _normalizar(logw: np.ndarray) -> np.ndarray:
     return logw - (m + math.log(np.sum(np.exp(logw - m))))
 
 
-def log_verosimilitud(pred: Predicciones, bloque: Bloque, pe: ParametrosEstimacion) -> tuple[np.ndarray, ...]:
-    """Log-verosimilitud de cada punto, con ruido normal independiente de desviación conocida
-    (tabla de la sección 4.4). Se omite la constante común -0,5 log(2 pi)."""
+def log_verosimilitud_caudales(F: np.ndarray, A: np.ndarray, bloque: Bloque,
+                                pe: ParametrosEstimacion) -> tuple[np.ndarray, np.ndarray]:
+    """Log-verosimilitud de cada punto de las cadenas de gas y aire, con F y A de forma (L, P) y
+    ruido normal independiente de desviación conocida (sección 4.4). Se omite -0,5 log(2 pi)."""
     amb = pe.amb
-    F_med, A_med, M_med = (np.asarray(x)[:, None] for x in (bloque.F_med, bloque.A_med, bloque.M_med))
-    s_F = amb.sigma_F * pred.F
-    s_A = amb.sigma_A * pred.A
-    r_F = (F_med - (1 + bloque.b_F) * pred.F) / s_F
-    r_A = (A_med - (1 + bloque.b_A) * pred.A) / s_A
-    r_M = (M_med - (pred.M + bloque.b_M)) / amb.sigma_M
-    ll_F = -0.5 * np.sum(r_F * r_F, axis=0) - np.sum(np.log(s_F), axis=0)
-    ll_A = -0.5 * np.sum(r_A * r_A, axis=0) - np.sum(np.log(s_A), axis=0)
-    ll_M = -0.5 * np.sum(r_M * r_M, axis=0)
-    return ll_F, ll_A, ll_M
+    F_med, A_med = (np.asarray(x)[:, None] for x in (bloque.F_med, bloque.A_med))
+    s_F, s_A = amb.sigma_F * F, amb.sigma_A * A
+    r_F = (F_med - (1 + bloque.b_F) * F) / s_F
+    r_A = (A_med - (1 + bloque.b_A) * A) / s_A
+    return (-0.5 * np.sum(r_F * r_F, axis=0) - np.sum(np.log(s_F), axis=0),
+            -0.5 * np.sum(r_A * r_A, axis=0) - np.sum(np.log(s_A), axis=0))
 
 
-def actualizar(creencia: Creencia, obs, pe: ParametrosEstimacion) -> Creencia:
-    """Actualiza la creencia con un bloque de observaciones (sección 4.4). `obs` es una
-    Observacion del episodio o un Bloque. Función pura."""
+def log_verosimilitud_oxigeno(M: np.ndarray, bloque: Bloque, pe: ParametrosEstimacion) -> np.ndarray:
+    r_M = (np.asarray(bloque.M_med)[:, None] - (M + bloque.b_M)) / pe.amb.sigma_M
+    return -0.5 * np.sum(r_M * r_M, axis=0)
+
+
+def actualizar(creencia: Creencia, obs, pe: ParametrosEstimacion, entrada_O2: np.ndarray | None = None) -> Creencia:
+    """Actualiza la creencia con un bloque de observaciones (sección 4.4, v1.1). Primero las cadenas
+    de gas y aire; después la del oxígeno, con la entrada calculada con los caudales que predicen
+    los puntos de las medianas de tau_F y tau_A resultantes. `obs` es una Observacion o un Bloque.
+    `entrada_O2` reemplaza esa entrada y solo se usa en diagnósticos. Función pura."""
     bloque = obs if isinstance(obs, Bloque) else bloque_de(obs)
-    estado, pred = simular_cadenas(cadenas_de_la_grilla(pe), creencia.estado, bloque, pe)
-    ll_F, ll_A, ll_M = log_verosimilitud(pred, bloque, pe)
-    return Creencia(
-        logw_F=_normalizar(creencia.logw_F + ll_F), logw_A=_normalizar(creencia.logw_A + ll_A),
-        logw_O=_normalizar(creencia.logw_O + ll_M), estado=estado, k=creencia.k + len(bloque.C_F),
-    )
+    pc = cadenas_de_la_grilla(pe)
+    L = len(bloque.C_F)
+    F, A = simular_caudales(pc, creencia.estado, bloque, pe)
+    ll_F, ll_A = log_verosimilitud_caudales(F[:L], A[:L], bloque, pe)
+    logw_F = _normalizar(creencia.logw_F + ll_F)
+    logw_A = _normalizar(creencia.logw_A + ll_A)
+    jF, jA = indice_mediana(np.exp(logw_F)), indice_mediana(np.exp(logw_A))
+    u = entrada_oxigeno(F[:L, jF], A[:L, jA], bloque.c, pe) if entrada_O2 is None else np.asarray(entrada_O2)
+    H, historia, M = simular_oxigeno(pc, creencia.estado, u, pe)
+    logw_O = _normalizar(creencia.logw_O + log_verosimilitud_oxigeno(M[:L], bloque, pe))
+    return Creencia(logw_F=logw_F, logw_A=logw_A, logw_O=logw_O,
+                    estado=EstadoCadenas(F=F[L], A=A[L], H=H, historia_H=historia, M=M[L]), k=creencia.k + L)
 
 
 # ---------------------------------------------------------------- marginales y medianas
@@ -347,6 +380,27 @@ def medianas(creencia: Creencia, pe: ParametrosEstimacion) -> Medianas:
         tau_H_est=float(pe.tau_H[indice_mediana(m.tau_H)]), theta_est=float(pe.theta[indice_mediana(m.theta)]),
         tau_M_est=float(pe.tau_M[indice_mediana(m.tau_M)]),
     )
+
+
+def bordes_de_celdas(grilla: np.ndarray, geometrico: bool = False) -> np.ndarray:
+    """Bordes de las celdas de una grilla ordenada: punto medio entre vecinos (geométrico si se
+    pide) y, en los extremos, medio espaciado hacia afuera. Devuelve len(grilla) + 1 bordes."""
+    g = np.log(grilla) if geometrico else np.asarray(grilla, dtype=float)
+    medios = (g[1:] + g[:-1]) / 2
+    b = np.concatenate([[g[0] - (g[1] - g[0]) / 2], medios, [g[-1] + (g[-1] - g[-2]) / 2]])
+    return np.exp(b) if geometrico else b
+
+
+def intervalo_central(w: np.ndarray, grilla: np.ndarray, masa: float = 0.9,
+                      geometrico: bool = False) -> tuple[float, float]:
+    """Intervalo central de `masa` de una marginal sobre una grilla (prueba 3, v1.1): la unión de
+    las celdas de los puntos entre los cuantiles (1 - masa)/2 y (1 + masa)/2."""
+    acumulada = np.cumsum(w)
+    bajo = int(np.searchsorted(acumulada, (1 - masa) / 2))
+    alto = int(np.searchsorted(acumulada, (1 + masa) / 2))
+    alto = min(alto, len(grilla) - 1)
+    b = bordes_de_celdas(grilla, geometrico)
+    return float(b[bajo]), float(b[alto + 1])
 
 
 # ---------------------------------------------------------------- estimación puntual (sección 5)

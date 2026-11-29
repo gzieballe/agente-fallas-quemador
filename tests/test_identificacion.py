@@ -11,7 +11,9 @@ import pytest
 from caldera.ambiente import cargar_parametros_ambiente
 from caldera.episodio import Accion, Sesgos, avanzar, iniciar_episodio
 from caldera.escenarios import Escenario, fluctuacion, planta_del_escenario, sortear_ruido
-from caldera.estimacion import actualizar, cargar_parametros_estimacion, creencia_inicial, medianas
+from caldera.estimacion import (
+    actualizar, cargar_parametros_estimacion, creencia_inicial, intervalo_central, marginales, medianas,
+)
 
 A = Accion
 NP = A.NO_PERTURBAR
@@ -90,15 +92,61 @@ def test_02_suma_de_los_bloques_en_serie(estimaciones, nombre):
 
 
 # ---------------------------------------------------------------- prueba 3
-@pytest.mark.xfail(strict=True, reason=(
-    "Falla reportada a Guillermo el 29 de noviembre de 2026, sin ajustar el umbral. Con ruido, el "
-    "temblor de los selectores y la deriva de u_k excitan la planta: tau_A, tau_H y tau_M se acercan "
-    "al valor verdadero, la mediana de tau_F se mueve 25 % con una marginal casi plana y theta se "
-    "concentra en 19,4 s, lejos del verdadero 6 s. Pendiente de su decisión."))
-def test_03_sin_excitacion_no_se_aprende(amb, pe):
-    """Planta nominal en equilibrio, sin perturbaciones del agente y con eta = 0, con ruido de
-    medición (decisión 2 de Guillermo). Ninguna mediana se aleja más de 10 % de la inicial."""
-    inicial = medianas(creencia_inicial(pe), pe)
-    m = estimar(escenario_de_prueba(amb, CONJUNTOS["nominal"], ruido=True, eta=False), amb, pe, [])
-    for nombre, valor in m._asdict().items():
-        assert relativo(valor, getattr(inicial, nombre)) <= 0.10, (nombre, valor, getattr(inicial, nombre))
+SEMILLAS_CALIBRACION = (SEMILLA_PRUEBAS, SEMILLA_PRUEBAS + 1, SEMILLA_PRUEBAS + 2)
+
+
+def estimar_creencia(esc, amb, pe, acciones):
+    c = creencia_inicial(pe)
+    e = iniciar_episodio(esc, amb, Sesgos())
+    for accion in list(acciones) + [NP] * (amb.N_decisiones - len(acciones)):
+        e, obs = avanzar(e, accion, esc, amb)
+        c = actualizar(c, obs, pe)
+    return c
+
+
+@pytest.fixture(scope="module")
+def coberturas(amb, pe):
+    """Para cada condición y parámetro, en cuántas de las 9 corridas (3 conjuntos por 3 semillas)
+    el valor verdadero queda dentro del intervalo central de 90 % de su marginal."""
+    condiciones = {
+        "con excitación": dict(acciones=EXCITACION, eta=True),
+        "sin excitación": dict(acciones=[], eta=False),
+    }
+    resultado = {}
+    for condicion, opciones in condiciones.items():
+        conteo = {"theta": 0, "tau_F": 0, "tau_A": 0}
+        detalle = []
+        for nombre, ocultos in CONJUNTOS.items():
+            for semilla in SEMILLAS_CALIBRACION:
+                esc = escenario_de_prueba(amb, ocultos, ruido=True, eta=opciones["eta"], semilla=semilla)
+                m = marginales(estimar_creencia(esc, amb, pe, opciones["acciones"]), pe)
+                verdadero = {"theta": esc.planta.theta_efectivo, "tau_F": ocultos["tau_F"], "tau_A": ocultos["tau_A"]}
+                intervalos = {
+                    "theta": intervalo_central(m.theta, pe.theta, geometrico=True),
+                    "tau_F": intervalo_central(m.tau_F, pe.tau_F),
+                    "tau_A": intervalo_central(m.tau_A, pe.tau_A),
+                }
+                for p, (bajo, alto) in intervalos.items():
+                    dentro = bajo <= verdadero[p] <= alto
+                    conteo[p] += dentro
+                    detalle.append((nombre, semilla, p, verdadero[p], round(bajo, 3), round(alto, 3), dentro))
+        resultado[condicion] = (conteo, detalle)
+    return resultado
+
+
+@pytest.mark.parametrize("condicion", ["con excitación", "sin excitación"])
+@pytest.mark.parametrize("parametro", ["theta", "tau_F", "tau_A"])
+def test_03_calibracion(coberturas, condicion, parametro):
+    """Prueba 3 (v1.1). El valor verdadero queda dentro del intervalo central de 90 % de su
+    marginal en al menos 7 de las 9 corridas, en cada condición."""
+    conteo, detalle = coberturas[condicion]
+    fuera = [d for d in detalle if d[2] == parametro and not d[6]]
+    assert conteo[parametro] >= 7, (condicion, parametro, conteo[parametro], fuera)
+
+
+def test_intervalo_central():
+    grilla = np.array([1.0, 2.0, 3.0, 4.0])
+    assert intervalo_central(np.array([0.0, 1.0, 0.0, 0.0]), grilla) == (1.5, 2.5)
+    assert intervalo_central(np.full(4, 0.25), grilla) == (0.5, 4.5)
+    bajo, alto = intervalo_central(np.array([1.0, 0.0]), np.array([4.0, 16.0]), geometrico=True)
+    assert bajo == pytest.approx(2.0) and alto == pytest.approx(8.0)
