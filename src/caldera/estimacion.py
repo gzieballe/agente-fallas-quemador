@@ -266,3 +266,83 @@ def nuevo_episodio(creencia: Creencia, pe: ParametrosEstimacion) -> Creencia:
     """Conserva los pesos y devuelve el estado de cada punto al equilibrio nominal (sección 4.5)."""
     return Creencia(logw_F=creencia.logw_F, logw_A=creencia.logw_A, logw_O=creencia.logw_O,
                     estado=estado_nominal(pe, cadenas_de_la_grilla(pe)), k=0)
+
+
+# ---------------------------------------------------------------- actualización (sección 4.4)
+def _normalizar(logw: np.ndarray) -> np.ndarray:
+    """Resta el logaritmo de la suma, de forma estable, para que los pesos sumen uno."""
+    m = np.max(logw)
+    return logw - (m + math.log(np.sum(np.exp(logw - m))))
+
+
+def log_verosimilitud(pred: Predicciones, bloque: Bloque, pe: ParametrosEstimacion) -> tuple[np.ndarray, ...]:
+    """Log-verosimilitud de cada punto, con ruido normal independiente de desviación conocida
+    (tabla de la sección 4.4). Se omite la constante común -0,5 log(2 pi)."""
+    amb = pe.amb
+    F_med, A_med, M_med = (np.asarray(x)[:, None] for x in (bloque.F_med, bloque.A_med, bloque.M_med))
+    s_F = amb.sigma_F * pred.F
+    s_A = amb.sigma_A * pred.A
+    r_F = (F_med - (1 + bloque.b_F) * pred.F) / s_F
+    r_A = (A_med - (1 + bloque.b_A) * pred.A) / s_A
+    r_M = (M_med - (pred.M + bloque.b_M)) / amb.sigma_M
+    ll_F = -0.5 * np.sum(r_F * r_F, axis=0) - np.sum(np.log(s_F), axis=0)
+    ll_A = -0.5 * np.sum(r_A * r_A, axis=0) - np.sum(np.log(s_A), axis=0)
+    ll_M = -0.5 * np.sum(r_M * r_M, axis=0)
+    return ll_F, ll_A, ll_M
+
+
+def actualizar(creencia: Creencia, obs, pe: ParametrosEstimacion) -> Creencia:
+    """Actualiza la creencia con un bloque de observaciones (sección 4.4). `obs` es una
+    Observacion del episodio o un Bloque. Función pura."""
+    bloque = obs if isinstance(obs, Bloque) else bloque_de(obs)
+    estado, pred = simular_cadenas(cadenas_de_la_grilla(pe), creencia.estado, bloque, pe)
+    ll_F, ll_A, ll_M = log_verosimilitud(pred, bloque, pe)
+    return Creencia(
+        logw_F=_normalizar(creencia.logw_F + ll_F), logw_A=_normalizar(creencia.logw_A + ll_A),
+        logw_O=_normalizar(creencia.logw_O + ll_M), estado=estado, k=creencia.k + len(bloque.C_F),
+    )
+
+
+# ---------------------------------------------------------------- marginales y medianas
+class Marginales(NamedTuple):
+    """Distribución marginal de cada parámetro sobre su grilla (requisito 7.5)."""
+
+    tau_F: np.ndarray
+    tau_A: np.ndarray
+    tau_H: np.ndarray
+    theta: np.ndarray
+    tau_M: np.ndarray
+
+
+def marginales(creencia: Creencia, pe: ParametrosEstimacion) -> Marginales:
+    w_F, w_A, w_O = creencia.pesos
+    return Marginales(
+        tau_F=w_F, tau_A=w_A,
+        tau_H=np.bincount(pe.iH, weights=w_O, minlength=pe.puntos_tau_H),
+        theta=np.bincount(pe.iT, weights=w_O, minlength=len(pe.n)),
+        tau_M=np.bincount(pe.iM, weights=w_O, minlength=pe.puntos_tau_M),
+    )
+
+
+def indice_mediana(w: np.ndarray) -> int:
+    """Menor índice de la grilla con probabilidad acumulada de al menos 0,5 (decisión 5)."""
+    return int(np.searchsorted(np.cumsum(w), 0.5))
+
+
+class Medianas(NamedTuple):
+    tau_F_est: float
+    tau_A_est: float
+    tau_H_est: float
+    theta_est: float
+    tau_M_est: float
+
+
+def medianas(creencia: Creencia, pe: ParametrosEstimacion) -> Medianas:
+    """Medianas marginales de la creencia (sección 5), cada una un punto de su grilla."""
+    m = marginales(creencia, pe)
+    return Medianas(
+        tau_F_est=float(pe.tau_F[indice_mediana(m.tau_F)]), tau_A_est=float(pe.tau_A[indice_mediana(m.tau_A)]),
+        tau_H_est=float(pe.tau_H[indice_mediana(m.tau_H)]), theta_est=float(pe.theta[indice_mediana(m.theta)]),
+        tau_M_est=float(pe.tau_M[indice_mediana(m.tau_M)]),
+    )
+

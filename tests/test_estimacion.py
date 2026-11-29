@@ -10,8 +10,8 @@ from caldera.ambiente import cargar_parametros_ambiente
 from caldera.episodio import Accion, Sesgos, avanzar, iniciar_episodio
 from caldera.escenarios import escenario_nulo, escenarios_de_desarrollo, generar_escenario
 from caldera.estimacion import (
-    bloque_de, cadenas_de_un_punto, cargar_parametros_estimacion, creencia_inicial, estado_nominal,
-    nuevo_episodio, simular_cadenas,
+    Bloque, actualizar, bloque_de, cadenas_de_un_punto, cargar_parametros_estimacion, creencia_inicial,
+    estado_nominal, indice_mediana, marginales, medianas, nuevo_episodio, simular_cadenas,
 )
 
 A = Accion
@@ -125,3 +125,101 @@ def test_06_estado_reconstruido(amb, pe):
         for real_e, rec in jugar_y_reconstruir(esc, amb, pe, Sesgos(1, -1, 2), EXCITACION):
             d = diferencias(real_e, rec, esc.planta.n)
             assert max(d["H"], d["M"], d["cola"]) < 5 * amb.sigma_M, (i, d)
+
+
+
+# ---------------------------------------------------------------- actualización (sección 4.4)
+def jugar_y_actualizar(esc, amb, pe, sesgos, acciones, creencia=None):
+    """Juega un episodio completo y actualiza la creencia después de cada bloque."""
+    c = creencia_inicial(pe) if creencia is None else nuevo_episodio(creencia, pe)
+    e = iniciar_episodio(esc, amb, sesgos)
+    acciones = list(acciones) + [NP] * (amb.N_decisiones - len(acciones))
+    n = 0
+    for accion in acciones:
+        e, obs = avanzar(e, accion, esc, amb)
+        c = actualizar(c, obs, pe)
+        n += 1
+        if e.terminado:
+            break
+    return c, n
+
+
+@pytest.fixture(scope="module")
+def episodio_excitado(amb, pe):
+    esc = generar_escenario(amb, escenarios_de_desarrollo(amb)[0], episodio=0)
+    c, n = jugar_y_actualizar(esc, amb, pe, Sesgos(), EXCITACION)
+    return c, n
+
+
+def test_09_estabilidad_numerica(episodio_excitado):
+    c, n = episodio_excitado
+    assert n == 60
+    for w in c.pesos:
+        assert not np.any(np.isnan(w))
+        assert abs(w.sum() - 1) < 1e-12
+
+
+def test_05_determinismo(amb, pe):
+    esc = generar_escenario(amb, escenarios_de_desarrollo(amb)[1], episodio=2)
+    a, _ = jugar_y_actualizar(esc, amb, pe, Sesgos(1, 0, -1), EXCITACION[:12])
+    b, _ = jugar_y_actualizar(esc, amb, pe, Sesgos(1, 0, -1), EXCITACION[:12])
+    for x, y in zip((a.logw_F, a.logw_A, a.logw_O, a.estado.M, a.estado.historia_H),
+                    (b.logw_F, b.logw_A, b.logw_O, b.estado.M, b.estado.historia_H)):
+        assert np.array_equal(x, y)
+
+
+def test_04_persistencia(amb, pe, episodio_excitado):
+    """Los pesos al final de un episodio son los iniciales del siguiente en el mismo escenario;
+    al cambiar de escenario quien llama parte de creencia_inicial."""
+    c, _ = episodio_excitado
+    siguiente = nuevo_episodio(c, pe)
+    for x, y in zip((c.logw_F, c.logw_A, c.logw_O), (siguiente.logw_F, siguiente.logw_A, siguiente.logw_O)):
+        assert np.array_equal(x, y)
+    assert siguiente.k == 0 and np.array_equal(siguiente.estado.M, creencia_inicial(pe).estado.M)
+    otro = creencia_inicial(pe)
+    for w in otro.pesos:
+        assert np.all(w == w[0])
+
+
+def test_actualizar_es_pura(amb, pe):
+    esc = generar_escenario(amb, escenarios_de_desarrollo(amb)[0], episodio=0)
+    e = iniciar_episodio(esc, amb, Sesgos())
+    _, obs = avanzar(e, A.SUBIR_CARGA, esc, amb)
+    c = creencia_inicial(pe)
+    copia = copy.deepcopy(c)
+    d = actualizar(c, obs, pe)
+    assert np.array_equal(c.logw_O, copia.logw_O) and d.k == 100
+    assert np.array_equal(actualizar(c, bloque_de(obs), pe).logw_F, d.logw_F)
+
+
+def test_medianas_y_marginales(pe):
+    assert indice_mediana(np.array([0.2, 0.2, 0.1, 0.5])) == 2
+    assert indice_mediana(np.array([0.5, 0.5])) == 0
+    c = creencia_inicial(pe)
+    m = marginales(c, pe)
+    for w in m:
+        assert abs(w.sum() - 1) < 1e-12
+    med = medianas(c, pe)
+    assert med.tau_F_est in pe.tau_F and med.theta_est in pe.theta
+
+
+# ---------------------------------------------------------------- prueba 7
+def test_07_informacion_permitida():
+    """El estimador no recibe magnitudes reales ni parámetros del escenario: no importa el módulo
+    de escenarios ni el de episodios, y sus datos de entrada son campos de la observación."""
+    import ast
+    import inspect
+
+    import caldera.estimacion as mod
+    from caldera.episodio import Observacion
+
+    arbol = ast.parse(inspect.getsource(mod))
+    importados = {n.module for n in ast.walk(arbol) if isinstance(n, ast.ImportFrom)}
+    assert "caldera.escenarios" not in importados and "caldera.episodio" not in importados
+    for nombre, f in inspect.getmembers(mod, inspect.isfunction):
+        if f.__module__ == mod.__name__:
+            for parametro in inspect.signature(f).parameters.values():
+                assert "Escenario" not in str(parametro.annotation), (nombre, parametro)
+    assert set(Bloque._fields) <= set(Observacion._fields)
+    prohibidos = {"F", "A", "H", "M", "lam", "eta", "eps_F", "eps_A", "eps_M", "theta", "tau_A", "planta"}
+    assert not set(Bloque._fields) & prohibidos
