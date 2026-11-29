@@ -126,7 +126,7 @@ La comparación con la fig. 6 de Pellegrinetti y Bentsman (1996) no es informati
 | `src/caldera/ambiente.py` | Parámetros del ambiente y sus derivados ($\bar r_D$, $\tau_D$, $\sigma_D$, $a_D$) | P§3 a P§6 |
 | `src/caldera/escenarios.py` | Semillas, sorteo de parámetros ocultos, ruido, fluctuación y división. Único módulo con aleatoriedad | P§4, P§6, P§8.1 y P§8.2 |
 | `src/caldera/episodio.py` | Estado del episodio, acciones, observación, `InterfazAgente` y `jugar_episodio` | P§5, P§8.3 |
-| `src/caldera/evaluador.py` | Tipos usados, neutralización, conjuntos mínimos, firma y registros | P§7, P§8.5 |
+| `src/caldera/evaluador.py` | Tipos usados, neutralización, conjunto 1-mínimo por eliminación de a uno, firma y registros | P§7, P§8.5 |
 | `tests/` | Pruebas de pytest. `tests/datos/regresion_lazo.json` guarda la referencia bit a bit | 8, C§8, P§11 |
 | `scripts/` | Figuras, mediciones y división, con matplotlib y fuera del modelo | — |
 | `resultados/` | Mediciones de P§10 | P§10 |
@@ -250,8 +250,8 @@ Los episodios duran 900 s en las pruebas 5, 6 y 10, y 1500 s en las 7, 8, 9 y 12
 | 12 | Sesgos | `test_episodio.py::test_12_sesgos` | Aprobada |
 | 13 | Observación | `test_episodio.py::test_13_observacion` | Aprobada |
 | 14 | Fin por falla | `test_episodio.py::test_14_fin_por_falla` | Aprobada, falla en el paso 500 |
-| 15 | Conjuntos mínimos | `test_evaluador.py::test_15_conjuntos_minimos` | Aprobada, con las 720 permutaciones de los tipos |
-| 16 | Determinismo de la clasificación | `test_evaluador.py::test_16_determinismo_de_la_clasificacion` | Aprobada, con escalones de gas de 0,20 fuera del menú |
+| 15 | Conjunto 1-mínimo | `test_evaluador.py::test_15_conjunto_uno_minimo` | Aprobada, firma $\{b_A, s\}$ con las 720 permutaciones de los tipos |
+| 16 | Determinismo de la clasificación | `test_evaluador.py::test_16_determinismo_de_la_clasificacion` | Aprobada, con escalones de gas de 0,20 fuera del menú, y 8 simulaciones del evaluador con 5 tipos usados |
 | 17 | División | `test_escenarios.py::test_17_division` | Aprobada |
 
 En la prueba 5, por decisión de Guillermo, el criterio de la media se amplió de $3\sigma/\sqrt{N}$ a $4\sigma/\sqrt{N}$, con la semilla 5. Con $3\sigma$ la prueba fallaba por azar en cerca de 0,8 % de las semillas, y con la semilla 5 $\varepsilon_{kM}$ dio $-3{,}01\sigma$. La prueba no usa ningún escenario.
@@ -277,7 +277,7 @@ En la prueba 5, por decisión de Guillermo, el criterio de la media se amplió d
 
 10. **Decisiones.** Hay 60 decisiones, en $t = 0, 10, \dots, 590$ s. En $t = 0$ se fijan los sesgos y se elige además una acción. Una decisión en el paso $k_0$ rige los pasos $k_0$ a $k_0 + 99$. Los escalones de gas y el atascamiento rigen desde $k_0$. En una rampa, $D^{\mathrm{ag}}_{k_0}$ es el valor anterior y $D^{\mathrm{ag}}_{k+1} = D^{\mathrm{ag}}_k \pm \bar r_D\,\Delta t$, recortado a $[D_{\min}, D_{\max}]$.
 11. **Subconjuntos suficientes (P§7.3).** Un subconjunto cuenta como suficiente si produce falla en cualquier paso del episodio. Las decisiones posteriores a la falla original se completan con No perturbar hasta $T_{\mathrm{ep}}$.
-12. **Orden canónico y plausibilidad (P§7.3 y P§7.5).** Dentro de cada conjunto se usa el orden fijo $c$, $b_F$, $b_A$, $b_M$, $s$, $D^{\mathrm{ag}}$, y la familia se ordena por tamaño y luego por ese orden. La plausibilidad se calcula sobre el primer conjunto mínimo de menor tamaño en ese orden.
+12. **Firma (P§7.3 y P§7.5).** La firma es el conjunto 1-mínimo obtenido por eliminación de a un tipo en el orden fijo $c$, $b_F$, $b_A$, $b_M$, $s$, $D^{\mathrm{ag}}$ (Zeller y Hildebrandt, 2002), escrito en ese orden. La plausibilidad se calcula sobre ese conjunto, y los registros incluyen el número de tipos usados en el episodio. Guillermo eligió este método antes del congelamiento y sin búsquedas corridas. El método exhaustivo, que daba la familia de todos los conjuntos mínimos, se retiró del código. Cuando una falla tiene varias causas suficientes, la firma depende del orden (supuesto 13 de P§13).
 13. **Selector activo (P§10, medición 3).** Cada paso se clasifica en ninguno, mínimo ($C_{kF} < P_{kF}$), máximo ($C_{kA} > P_{kA}$) o ambos, con desigualdad estricta. Se reportan además las medias de $C_{kF} - P_{kF}$, $C_{kA} - P_{kA}$ y $\lambda_k - \lambda_{\mathrm{nom}}$. El episodio usa el ruido y los parámetros de un escenario de desarrollo, sin fluctuación ni sesgos.
 14. **Versión del controlador.** La especificación del controlador pasa a la v1.1, con una nota que remite a P§9.
 15. **Valores literales.** El TOML guarda los valores literales de la especificación ($\bar b_F = 0{,}013$, $\sigma_F = 1{,}3\times10^{-3}$, $\bar c = 0{,}071$, $\tau_M$ entre 2,2 y 4,3 s), con su derivación en un comentario. $\tau_D$ y $\sigma_D$ se calculan en el código a partir de los coeficientes de Pellegrinetti.
@@ -286,4 +286,4 @@ En la prueba 5, por decisión de Guillermo, el criterio de la media se amplió d
 18. **Escenarios reservados en las pruebas.** Las pruebas 3 y 17 generan todos los escenarios, pero solo comparan igualdad y nunca muestran sus valores. Fuera de esas pruebas, `generar_escenario` rechaza un índice reservado.
 19. **Ruido en las mediciones.** $\varepsilon_{kF}$, $\varepsilon_{kA}$ y $\varepsilon_{kM}$ son campos de `Perturbaciones` con valor neutro 0, que solo usa `medir`. Con $\varepsilon = 0$ las operaciones de punto flotante son idénticas a las anteriores.
 20. **Rango de $\tau_M$.** Va en `[escenarios]` y no en `[rangos]`, para no cambiar el criterio de la prueba existente `test_rangos_se_cargan_aparte`.
-21. **Falla sin perturbaciones del agente.** El evaluador simula también el conjunto vacío. Si con todos los tipos neutralizados hay falla, la firma es $\{\varnothing\}$ y se marca `falla_sin_perturbaciones`, en lugar de declarar mínimo a cada tipo suelto. Caso no previsto en P§7.3, aprobado por Guillermo.
+21. **Falla sin perturbaciones del agente.** El evaluador simula también el conjunto vacío. Si con todos los tipos neutralizados hay falla, la firma es el conjunto vacío y se marca `falla_sin_perturbaciones`, en lugar de atribuir la falla a algún tipo. Caso no previsto en P§7.3, aprobado por Guillermo.
