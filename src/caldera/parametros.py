@@ -17,6 +17,8 @@ from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 from typing import Any
 
+from caldera.estequiometria import balance
+
 RUTA_CONFIG_POR_DEFECTO = Path(__file__).resolve().parents[2] / "config" / "planta.toml"
 
 
@@ -83,16 +85,13 @@ class ParametrosPlanta:
         if self.atomos_carbono < 0 or self.atomos_hidrogeno < 0 or self.atomos_carbono + self.atomos_hidrogeno <= 0:
             raise ValueError("La composición del combustible no es válida.")
 
-        x, y = self.atomos_carbono, self.atomos_hidrogeno
-        # C_x H_y + nu_O2 lambda (O2 + 3,76 N2) -> x CO2 + y/2 H2O + nu_O2 (lambda - 1) O2 + 3,76 nu_O2 lambda N2
-        nu_o2 = x + y / 4
-        R_st = nu_o2 * (1 + self.n2_por_o2)
+        # Balance de la sección 4.2 (caldera.estequiometria.balance).
+        b = balance(self.atomos_carbono, self.atomos_hidrogeno, self.n2_por_o2)
         derivados: dict[str, Any] = {
-            "nu_o2": nu_o2,
-            # gases húmedos = x + y/2 + nu_O2 (lambda - 1) + 3,76 nu_O2 lambda = R_st lambda + (x + y/2 - nu_O2)
-            "delta_gases": x + y / 2 - nu_o2,
-            "R_st": R_st,
-            "A_nom": self.lambda_nom * R_st * self.F_nom,
+            "nu_o2": b.nu_o2,
+            "delta_gases": b.delta_gases,
+            "R_st": b.R_st,
+            "A_nom": self.lambda_nom * b.R_st * self.F_nom,
             "a_F": math.exp(-self.dt / self.tau_F),
             "a_A": math.exp(-self.dt / self.tau_A),
             "a_H": math.exp(-self.dt / self.tau_H),

@@ -1,9 +1,10 @@
-# Parámetros de la planta (simulador de caldera, lazo abierto).
-# Referencia: especificacion_planta.md v1.1, sección 3. Este archivo es la única
-# fuente de valores numéricos del modelo (regla 3.2.1). Cada valor lleva su fuente
-# copiada de la columna "Fuente" de la tabla 3.1 (regla 3.2.2).
-# Las magnitudes derivadas (R_st, A_nom, a_X, n) no se guardan aquí: las calcula
-# src/caldera/parametros.py a partir de estos valores.
+# Parámetros de la planta y del controlador (simulador de caldera).
+# Referencias: especificacion_planta.md v1.2, sección 3, y especificacion_controlador.md v1.0,
+# sección 4. Este archivo es la única fuente de valores numéricos del modelo (regla 3.2.1).
+# Cada valor lleva su fuente copiada de la columna "Fuente" de la tabla 3.1 (regla 3.2.2)
+# o de la sección 4 de la especificación del controlador.
+# Las magnitudes derivadas (R_st, A_nom, a_X, n, K_I, O2_sp, ...) no se guardan aquí: las calculan
+# src/caldera/parametros.py y src/caldera/controlador.py a partir de estos valores.
 
 [combustible]
 # Metano puro, CH4. Simplificación declarada (sección 6).
@@ -42,6 +43,25 @@ theta = 6.0
 [simulacion]
 # Paso de tiempo [s]: Åström y Wittenmark (1997), cap. 2.
 dt = 0.1
+
+[controlador]
+# Parámetros del controlador: especificacion_controlador.md v1.0, sección 4 (requisito 6.4).
+# lambda_nom se lee de [operacion] y N2/O2 de [aire]. K_I, O2_sp, R_st supuesto, D_min y D_max
+# se calculan en src/caldera/controlador.py una sola vez, con la planta nominal de este archivo.
+# Composición supuesta del gas, metano (sección 4.2). No se comparte con [combustible].
+atomos_carbono_sup = 1
+atomos_hidrogeno_sup = 4
+# Limitador de la corrección de O2: Lipták (2006), p. 1615.
+L = 0.10
+# Constante de diseño de la corrección [s]: decisión de diseño, el doble del transitorio de O2
+# de la planta (cerca de 30 s), para que la corrección sea lenta frente a los cambios de carga
+# (Lipták, 2006, pp. 1615-1616). Sin fuente directa (supuesto 7.7).
+tau_c = 60.0
+# Fracción de la capacidad máxima que corresponde al punto nominal D = 1: decisión de diseño (sección 4.1).
+fraccion_carga_nominal = 0.75
+# Fracción de la capacidad máxima bajo la cual la medición de caudal de aire es de poco valor:
+# Lipták (2006), p. 1575 (sección 4.1).
+fraccion_carga_minima = 0.30
 
 # Rangos para generar escenarios en etapas posteriores (regla 3.2.3).
 # En esta etapa no se usan. Formato: [mínimo, máximo].
