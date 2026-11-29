@@ -1,4 +1,4 @@
-"""Episodio e interfaz (especificacion_perturbaciones.md v1.1, sección 5; pruebas 1, 2 y 8 a 14)."""
+"""Episodio e interfaz (especificacion_perturbaciones.md v1.2, sección 5; pruebas 1, 2 y 8 a 14)."""
 
 import copy
 import dataclasses
@@ -25,7 +25,7 @@ def amb():
 
 @pytest.fixture(scope="module")
 def esc(amb):
-    return generar_escenario(amb, escenarios_de_desarrollo(amb)[0])
+    return generar_escenario(amb, escenarios_de_desarrollo(amb)[0], episodio=0)
 
 
 def jugar_politica(esc, amb, preferida, decisiones):
@@ -86,6 +86,15 @@ def test_02_reproducibilidad(amb, esc):
     for campo in a.traza:
         assert np.array_equal(a.traza[campo], b.traza[campo])
     assert a.estado_final == b.estado_final
+
+
+def test_02_episodios_distintos_dan_trayectorias_distintas(amb, esc):
+    """Mismo escenario y acciones con otro número de episodio: otras secuencias, otra trayectoria."""
+    otro = generar_escenario(amb, esc.indice, episodio=1)
+    a = jugar_episodio(esc, amb, Sesgos(-1, 1, 0), secuencia_mixta())
+    b = jugar_episodio(otro, amb, Sesgos(-1, 1, 0), secuencia_mixta())
+    assert not np.array_equal(concatenar(a, "M_med"), concatenar(b, "M_med"))
+    assert not np.array_equal(concatenar(a, "D"), concatenar(b, "D"))
 
 
 def test_estado_inmutable_copiable_y_avanzar_puro(amb, esc):

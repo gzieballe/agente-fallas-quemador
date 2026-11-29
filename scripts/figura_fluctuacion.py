@@ -2,7 +2,7 @@
 
     python scripts/figura_fluctuacion.py
 
-Tres realizaciones de eta_k durante 600 s, de los tres primeros escenarios de desarrollo, en la
+Tres realizaciones de eta_k durante 600 s, del episodio 0 de los tres primeros escenarios de desarrollo, en la
 escala de 0 a 1 de Pellegrinetti y Bentsman (1996), es decir 0,75 eta_k. La comparación con su
 fig. 6 no es informativa, porque esa figura muestra las entradas PRBS de la identificación; la
 implementación se verifica con las pruebas 6 y 7. Genera figuras/fluctuacion_carga.png y .pdf.
@@ -52,7 +52,7 @@ def main() -> None:
         ax.axhline(s * sigma, color=GRIS, ls=":", lw=1.1)
     ax.text(6.0, -sigma - 0.002, r"$\pm\,0{,}75\,\sigma_D$", ha="left", va="top", color=TINTA_2)
     for color, i in zip(SERIES, indices):
-        eta = generar_escenario(amb, i).eta
+        eta = generar_escenario(amb, i, episodio=0).eta
         ax.plot(t, escala * eta, color=color, label=f"Escenario {i}")
     ax.set_xlim(0, amb.T_ep)
     ax.set_xlabel(r"Tiempo $t_k$ (s)")

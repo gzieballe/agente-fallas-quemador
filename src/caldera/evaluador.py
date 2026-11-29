@@ -1,4 +1,4 @@
-"""Evaluador de fallas (especificacion_perturbaciones.md v1.1, sección 7).
+"""Evaluador de fallas (especificacion_perturbaciones.md v1.2, sección 7).
 
 Para un episodio con falla, parte del conjunto de los tipos usados y lo reduce por eliminación
 de a un tipo, en el orden fijo TIPOS, volviendo a simular el mismo escenario con los demás tipos

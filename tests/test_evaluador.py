@@ -1,4 +1,4 @@
-"""Evaluador de fallas (especificacion_perturbaciones.md v1.1, sección 7; pruebas 15 y 16)."""
+"""Evaluador de fallas (especificacion_perturbaciones.md v1.2, sección 7; pruebas 15 y 16)."""
 
 import dataclasses
 import itertools
@@ -8,7 +8,7 @@ import pytest
 import caldera.evaluador as ev_mod
 from caldera.ambiente import cargar_parametros_ambiente
 from caldera.episodio import Accion, ResultadoEpisodio, Sesgos, jugar_episodio
-from caldera.escenarios import escenario_nulo
+from caldera.escenarios import escenario_nulo, escenarios_de_desarrollo, generar_escenario
 from caldera.evaluador import TIPOS, canonico, evaluar, fallas_distintas, neutralizar, tipos_usados, uno_minimo
 
 A = Accion
@@ -96,6 +96,18 @@ def test_16_determinismo_de_la_clasificacion(amb_prueba):
     assert ev.tiempo_atasco_falla is None and not ev.falla_sin_perturbaciones
     # Original, completo, vacío y una simulación por cada tipo usado.
     assert ev.simulaciones == 1 + 1 + 1 + 5
+
+
+@pytest.mark.parametrize("episodio", [0, 3])
+def test_16_la_clasificacion_usa_el_ruido_del_episodio(amb_prueba, episodio):
+    """La clasificación vuelve a simular con el escenario y el número de episodio de la falla,
+    también para j distinto de cero. evaluar lanza un error si la repetición con todos los tipos
+    usados no reproduce la falla en el mismo paso."""
+    esc = generar_escenario(amb_prueba, escenarios_de_desarrollo(amb_prueba)[0], episodio=episodio)
+    sesgos, acciones = Sesgos(0, 1, 2), [A.SUBIR_CARGA, A.ATASCAR, A.GAS_MAS]
+    original = jugar_episodio(esc, amb_prueba, sesgos, acciones)
+    ev = evaluar(esc, amb_prueba, sesgos, acciones)
+    assert ev.falla and ev.paso_falla == original.paso_falla and ev.firma == ("c",)
 
 
 def test_registros_de_plausibilidad(amb_prueba):

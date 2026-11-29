@@ -2,7 +2,9 @@
 
     python scripts/mediciones_seccion10.py
 
-Escribe resultados/mediciones_seccion10.md. Usa solo escenarios de desarrollo (sección 10) y no
+Escribe resultados/mediciones_seccion10.md. Los resultados guardados se obtuvieron con la v1.0,
+en que el ruido dependía solo del escenario; desde la v1.2 el script usa el episodio 0, así que
+volver a correrlo da cifras de la misma magnitud pero no idénticas. Usa solo escenarios de desarrollo (sección 10) y no
 corre ninguna búsqueda: todas las secuencias de acciones están fijadas en este archivo. En el
 punto 2 no se registra si las secuencias producen falla, solo el costo de peor caso.
 """
@@ -65,7 +67,7 @@ def cronometrar(f) -> float:
 def punto_1(amb, desarrollo):
     tiempos = []
     for i in desarrollo[:N_ESCENARIOS_TIEMPO]:
-        esc = generar_escenario(amb, i)
+        esc = generar_escenario(amb, i, episodio=0)
         for _ in range(REPETICIONES):
             tiempos.append(cronometrar(lambda: jugar_episodio(esc, amb, Sesgos(1, -1, 1), secuencia_rampas(60))))
     t = statistics.median(tiempos)
@@ -130,7 +132,7 @@ def main() -> None:
     amb = cargar_parametros_ambiente()
     desarrollo = escenarios_de_desarrollo(amb)
     i0 = desarrollo[0]
-    esc0 = generar_escenario(amb, i0)
+    esc0 = generar_escenario(amb, i0, episodio=0)
 
     t_ep, t_min, t_max, episodios, total = punto_1(amb, desarrollo)
     filas2 = punto_2(amb, esc0)
