@@ -4,7 +4,7 @@ import pytest
 
 from caldera.estequiometria import o2_equilibrio
 from caldera.planta import PERTURBACIONES_NEUTRAS as NEUTRAS
-from caldera.planta import Consignas, Perturbaciones, estado_inicial, paso, razon_de_aire
+from caldera.planta import Consignas, Mediciones, Perturbaciones, estado_inicial, medir, paso, razon_de_aire
 
 
 def correr(estado, consignas, perturbaciones, p, pasos):
@@ -96,3 +96,23 @@ def test_composicion_cero_coincide_bit_a_bit_con_v11(params):
         lam = razon_de_aire(F, A, 0.0, params)
         assert lam == A / (params.R_st * F)
         assert o2_equilibrio(lam, 0.0, params) == params.nu_o2 * (lam - 1) / (params.R_st * lam + params.delta_gases)
+
+
+# ---------------------------------------------------------------- mediciones (sección 3.3)
+def test_mediciones_neutras_son_el_estado_real(params):
+    e = estado_inicial(params)
+    assert medir(e, NEUTRAS, params) == Mediciones(F_med=e.F, A_med=e.A, M_med=e.M)
+
+
+def test_mediciones_con_sesgos(params):
+    estados, _ = correr(estado_inicial(params), Consignas(1.05, 10.0), NEUTRAS, params, 50)
+    e = estados[-1]
+    m = medir(e, Perturbaciones(b_F=0.04, b_A=-0.03, b_M=0.002), params)
+    assert m.F_med == (1 + 0.04) * e.F
+    assert m.A_med == (1 - 0.03) * e.A
+    assert m.M_med == e.M + 0.002
+
+
+def test_mediciones_no_dependen_de_composicion_ni_damper(params):
+    e = estado_inicial(params)
+    assert medir(e, Perturbaciones(c=0.1, atascado=True), params) == medir(e, NEUTRAS, params)

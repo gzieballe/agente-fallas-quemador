@@ -58,6 +58,25 @@ class SalidasPaso(NamedTuple):
     entrada_analizador: float   # H_{k-n}, entrada del analizador (agregado; pruebas 4 y 5)
 
 
+class Mediciones(NamedTuple):
+    """Lo que los instrumentos reportan al controlador en el paso k (sección 3.3 del controlador)."""
+
+    F_med: float  # caudal de gas medido, (1 + b_kF) F_k
+    A_med: float  # caudal de aire medido, (1 + b_kA) A_k
+    M_med: float  # fracción de O2 medida por el analizador, M_k + b_kM
+
+
+def medir(estado: EstadoPlanta, perturbaciones: Perturbaciones, p: ParametrosPlanta) -> Mediciones:
+    """Mediciones del paso k a partir del estado actual y de las perturbaciones, sin depender
+    de las consignas (sección 3.3 del controlador). Los medidores de caudal son instantáneos.
+    `p` no se usa todavía, y se recibe por la firma del requisito 6.2."""
+    return Mediciones(
+        F_med=(1 + perturbaciones.b_F) * estado.F,
+        A_med=(1 + perturbaciones.b_A) * estado.A,
+        M_med=estado.M + perturbaciones.b_M,
+    )
+
+
 def estado_inicial(p: ParametrosPlanta) -> EstadoPlanta:
     """Estado estacionario nominal (sección 4.4).
 
@@ -129,5 +148,5 @@ def paso(
 
 __all__ = [
     "EstadoPlanta", "Consignas", "Perturbaciones", "PERTURBACIONES_NEUTRAS", "SalidasPaso",
-    "estado_inicial", "razon_de_aire", "paso",
+    "Mediciones", "medir", "estado_inicial", "razon_de_aire", "paso",
 ]
