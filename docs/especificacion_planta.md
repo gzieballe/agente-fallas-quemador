@@ -1,6 +1,8 @@
 # Especificación del modelo de planta (simulador de caldera)
 
-Versión 1.1 · Guillermo Zieballe Jarpa · Proyecto semestral 2026, agente de búsqueda de fallas en un controlador de quemador
+Versión 1.2 · Guillermo Zieballe Jarpa · Proyecto semestral 2026, agente de búsqueda de fallas en un controlador de quemador
+
+Cambios de la versión 1.2 respecto a la 1.1, autorizados por Guillermo el 29 de noviembre de 2026. La planta recibe perturbaciones y entrega mediciones, según la sección 3 de `especificacion_controlador.md`, que complementa a este documento. $M_k$ se describe como respuesta del analizador, porque es una magnitud real, y lo que el analizador reporta al controlador es $\tilde{M}_k$. Con perturbaciones neutras, las ecuaciones, los parámetros y los criterios de aprobación de este documento no cambian.
 
 Cambios de la versión 1.1 respecto a la 1.0, autorizados por Guillermo el 28 de noviembre de 2026. En la prueba 3 de la sección 8, la variable genérica $x$ pasa a ser $z$, para no confundirla con los átomos de carbono del combustible de `docs/notacion.md`. "Caudal nominal de combustible" pasa a ser "caudal nominal de gas". El modelo, los parámetros y los criterios de aprobación no cambian.
 
@@ -70,9 +72,9 @@ Quedan fuera de esta etapa, y no deben implementarse todavía
 
 | Tipo | Variables |
 |---|---|
-| Estado | $F_k$ (caudal real de gas), $A_k$ (caudal real de aire), $H_k$ (fracción de $\mathrm{O_2}$ en el hogar), $M_k$ (fracción de $\mathrm{O_2}$ medida), cola con los últimos $n$ valores de $H$ |
+| Estado | $F_k$ (caudal real de gas), $A_k$ (caudal real de aire), $H_k$ (fracción de $\mathrm{O_2}$ en el hogar), $M_k$ (respuesta del analizador), cola con los últimos $n$ valores de $H$ |
 | Entradas | $C_{kF}$ (consigna de gas), $C_{kA}$ (consigna de aire) |
-| Salidas | $M_k$ (fracción de $\mathrm{O_2}$ medida, lo que verá el controlador), $\lambda_k$ (razón de aire real), $\text{falla}_k$ (booleano) |
+| Salidas | $M_k$ (respuesta del analizador, que en lazo cerrado el controlador recibe como $\tilde{M}_k$), $\lambda_k$ (razón de aire real), $\text{falla}_k$ (booleano) |
 
 ### 4.2 Ecuaciones
 
@@ -148,7 +150,7 @@ La cola del retardo se llena con $n$ copias de $\mathrm{O}_2^{\mathrm{eq}}(\lamb
 
 ## 5. Decisiones de diseño cerradas
 
-1. **La falla se define solo como $\lambda$ real $< 1$**, evaluada sobre el estado verdadero de la planta y nunca sobre la medición $M$. Una perturbación del analizador no puede causar una falla por sí misma.
+1. **La falla se define solo como $\lambda$ real $< 1$**, evaluada sobre el estado verdadero de la planta y nunca sobre la medición del analizador. Una perturbación del analizador no puede causar una falla por sí misma.
 2. **Se excluye la pérdida de llama.** Su mecanismo depende de la velocidad de los reactantes y del diseño del quemador (Baukal y Schwartz, 2003, sección 4.10), variables que este modelo no representa.
 3. **El retardo $\theta$ es constante dentro de cada episodio** y puede variar entre escenarios.
 4. **El actuador de aire es de primer orden**, igual que la válvula de gas, con su propia constante $\tau_A$.
