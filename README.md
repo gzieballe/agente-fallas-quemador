@@ -24,6 +24,16 @@ tr = simular(consignas_constantes(1.05, p.A_nom, 120, p), p)   # escalón de +5 
 tr.t, tr.M, tr.lam, tr.falla                              # trayectorias (arreglos numpy)
 ```
 
+## Figura de verificación
+
+```bash
+python scripts/figura_escalon_gas.py      # genera figuras/escalon_gas_5pct.png y .pdf
+```
+
+Respuesta en lazo abierto a un escalón de +5 % en la consigna de gas: λ baja de 1,150 a 1,095 en ≈1 s (τ_F); el O₂ del hogar sigue casi de inmediato (τ_H), y la medición M empieza a moverse 6 s después (θ) y se asienta con τ_M.
+
+![Escalón de +5 % en la consigna de gas](figuras/escalon_gas_5pct.png)
+
 ## Estructura
 
 | Archivo | Contenido | § |
@@ -34,6 +44,7 @@ tr.t, tr.M, tr.lam, tr.falla                              # trayectorias (arregl
 | `src/caldera/planta.py` | Estado, estado inicial, función `paso` | 4.1–4.5, 5 |
 | `src/caldera/simulacion.py` | `simular`: secuencia completa → trayectorias | 7.5 |
 | `tests/` | Pruebas de pytest | 8 |
+| `scripts/figura_escalon_gas.py` | Figura del escalón de gas (usa matplotlib, fuera del modelo) | — |
 
 ## Trazabilidad: ecuaciones
 
