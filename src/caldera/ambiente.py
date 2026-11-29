@@ -1,4 +1,4 @@
-"""Parámetros del ambiente (especificacion_perturbaciones.md v1.0).
+"""Parámetros del ambiente (especificacion_perturbaciones.md v1.1).
 
 El ambiente es uno solo (sección 2): menú de perturbaciones con sus límites, ruido de medición,
 fluctuación exógena de la carga, tiempos del episodio y reglas de los escenarios. Todos los

@@ -1,4 +1,4 @@
-"""Parámetros del ambiente (especificacion_perturbaciones.md v1.0, secciones 3 a 6, y prueba 7)."""
+"""Parámetros del ambiente (especificacion_perturbaciones.md v1.1, secciones 3 a 6, y prueba 7)."""
 
 import math
 

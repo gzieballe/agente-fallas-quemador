@@ -1,4 +1,4 @@
-"""Escenarios y semillas (especificacion_perturbaciones.md v1.0, secciones 4 y 6).
+"""Escenarios y semillas (especificacion_perturbaciones.md v1.1, secciones 4 y 6).
 
 Es el único módulo con aleatoriedad (requisitos 8.1 y 8.2). Un escenario fija los parámetros
 ocultos de la planta, la secuencia de ruido de medición y la de fluctuación de carga, generados

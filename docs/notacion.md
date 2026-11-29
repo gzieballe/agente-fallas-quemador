@@ -106,7 +106,7 @@ Con ruido, $\tilde{F}_k = (1 + b_{kF} + \varepsilon_{kF})\,F_k$, $\tilde{A}_k = 
 
 ## Ambiente y escenarios
 
-Símbolos de `docs/especificacion_perturbaciones.md` v1.0, sección 12.
+Símbolos de `docs/especificacion_perturbaciones.md` v1.1, sección 12.
 
 | Símbolo | Significado | Unidad | Nombre en el código |
 |---|---|---|---|

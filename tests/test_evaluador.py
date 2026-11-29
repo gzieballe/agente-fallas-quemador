@@ -1,4 +1,4 @@
-"""Evaluador de fallas (especificacion_perturbaciones.md v1.0, sección 7; pruebas 15 y 16)."""
+"""Evaluador de fallas (especificacion_perturbaciones.md v1.1, sección 7; pruebas 15 y 16)."""
 
 import dataclasses
 import itertools

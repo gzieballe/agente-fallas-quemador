@@ -1,6 +1,6 @@
 # Parámetros de la planta, del controlador y del ambiente (simulador de caldera).
 # Referencias: especificacion_planta.md v1.2, sección 3, especificacion_controlador.md v1.1,
-# sección 4, y especificacion_perturbaciones.md v1.0 (secciones [menu] en adelante). Este archivo es la única fuente de valores numéricos del modelo (regla 3.2.1).
+# sección 4, y especificacion_perturbaciones.md v1.1 (secciones [menu] en adelante). Este archivo es la única fuente de valores numéricos del modelo (regla 3.2.1).
 # Cada valor lleva su fuente copiada de la columna "Fuente" de la tabla 3.1 (regla 3.2.2)
 # o de la sección 4 de la especificación del controlador.
 # Las magnitudes derivadas (R_st, A_nom, a_X, n, K_I, O2_sp, ...) no se guardan aquí: las calculan
@@ -76,7 +76,7 @@ tau_H = [0.6, 1.2]
 theta = [4.0, 60.0]
 
 # ======================================================================================
-# Ambiente: especificacion_perturbaciones.md v1.0. Cada valor con su fuente (requisito 8.4).
+# Ambiente: especificacion_perturbaciones.md v1.1. Cada valor con su fuente (requisito 8.4).
 # Los valores son los literales de la especificación; la derivación va en el comentario.
 # Las magnitudes derivadas (r_D_max, tau_D, sigma_D, a_D, niveles en unidades) las calcula
 # src/caldera/ambiente.py.

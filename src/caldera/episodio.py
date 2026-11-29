@@ -1,4 +1,4 @@
-"""Episodio e interfaz con el agente (especificacion_perturbaciones.md v1.0, secciones 3, 4.3 a 4.4 y 5).
+"""Episodio e interfaz con el agente (especificacion_perturbaciones.md v1.1, secciones 3, 4.3 a 4.4 y 5).
 
 Núcleo funcional
     iniciar_episodio(escenario, amb, sesgos) -> EstadoEpisodio

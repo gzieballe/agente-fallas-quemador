@@ -1,4 +1,4 @@
-"""Escenarios y semillas (especificacion_perturbaciones.md v1.0, secciones 4 y 6; pruebas 3 a 6 y 17).
+"""Escenarios y semillas (especificacion_perturbaciones.md v1.1, secciones 4 y 6; pruebas 3 a 6 y 17).
 
 Las pruebas 3 y 17 generan también los escenarios reservados, pero solo comparan igualdad y
 nunca muestran sus valores (decisión 10 de Guillermo; CLAUDE.md, Validez de la evaluación).

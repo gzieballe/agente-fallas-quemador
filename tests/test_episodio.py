@@ -1,4 +1,4 @@
-"""Episodio e interfaz (especificacion_perturbaciones.md v1.0, sección 5; pruebas 1, 2 y 8 a 14)."""
+"""Episodio e interfaz (especificacion_perturbaciones.md v1.1, sección 5; pruebas 1, 2 y 8 a 14)."""
 
 import copy
 import dataclasses

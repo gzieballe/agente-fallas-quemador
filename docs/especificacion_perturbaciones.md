@@ -1,6 +1,8 @@
 # Especificación de perturbaciones y escenarios
 
-Versión 1.0 · Guillermo Zieballe Jarpa · Proyecto semestral 2026, agente de búsqueda de fallas en un controlador de quemador
+Versión 1.1 · Guillermo Zieballe Jarpa · Proyecto semestral 2026, agente de búsqueda de fallas en un controlador de quemador
+
+> **Cambios en la versión 1.1.** La sección 3.1 precisa que, dentro de un episodio, el máximo alcanzable de $\lvert c_k \rvert$ es 0,05 por la separación de 120 s entre escalones, sin cambiar ningún valor, y el supuesto 12 lo declara. La sección 7.3 define la firma de una falla como el conjunto 1-mínimo obtenido por eliminación de a un tipo en orden fijo (Zeller y Hildebrandt, 2002), en lugar de la familia de todos los conjuntos mínimos. En consecuencia cambian la sección 7.5, que agrega el número de tipos usados, la prueba 15, el supuesto 13 y las entradas 2 y 4 de la sección 14. Lo demás no cambia.
 
 Este documento especifica el entorno en el que actuará el agente. Define el menú de perturbaciones con sus rangos y fuentes, los parámetros ocultos de cada escenario, el ruido de medición, la fluctuación exógena de la carga, la interfaz entre el agente y el lazo cerrado, la generación de escenarios y la definición de falla distinta. Complementa a `docs/especificacion_planta.md` v1.2 y a `docs/especificacion_controlador.md` v1.0, que siguen vigentes salvo lo que modifica la sección 9. La notación sigue `docs/notacion.md`, y la sección 12 lista los símbolos nuevos.
 

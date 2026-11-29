@@ -111,7 +111,7 @@ Las entradas se agrupan en tres tipos. Los **cambios** modifican algo declarado.
 |---|---|
 | **Avance** | Hablaba de la perturbación dominante |
 | **Ahora** | La falla se caracteriza por su firma, el conjunto 1-mínimo de tipos de perturbación necesarios para la falla, obtenido por eliminación de a un tipo en el orden fijo $c$, $b_F$, $b_A$, $b_M$, $s$, $D^{\mathrm{ag}}$. Dos fallas de un mismo escenario son distintas si sus firmas son distintas. Cuando una falla tiene varias causas suficientes, la firma depende del orden y se declara como limitación |
-| **Justificación** | Una falla puede necesitar varias perturbaciones a la vez. Sigue a Zeller y Hildebrandt (2002). Guillermo eligió la eliminación de a un tipo en lugar de la búsqueda exhaustiva de todos los conjuntos mínimos el 29 de noviembre de 2026, antes del congelamiento y sin haber corrido ninguna búsqueda. Especificado en `especificacion_perturbaciones.md` v1.0, sección 7 |
+| **Justificación** | Una falla puede necesitar varias perturbaciones a la vez. Sigue a Zeller y Hildebrandt (2002). Guillermo eligió la eliminación de a un tipo en lugar de la búsqueda exhaustiva de todos los conjuntos mínimos el 29 de noviembre de 2026, antes del congelamiento y sin haber corrido ninguna búsqueda. Especificado en `especificacion_perturbaciones.md` v1.1, sección 7 |
 
 ### 2.8 Número de escenarios
 
@@ -146,7 +146,7 @@ Las entradas se agrupan en tres tipos. Los **cambios** modifican algo declarado.
 | Estimación de estado | Cómo estima el agente el estado de la planta para inicializar su copia del simulador | Observación 2 de la profesora |
 | Valor del presupuesto | Si 1000 sigue siendo adecuado al contar las simulaciones internas, y en qué unidad (episodios o pasos simulados) | Precisión 2.1 |
 | Margen de seguridad | Definición y normalización de la heurística, que el avance nombró sin definir | Avance, sección Técnica |
-| Congelamiento | Contenido definido en la sección 6 de `especificacion_perturbaciones.md` v1.0 (menú, rangos, escenarios, división, definición de falla distinta y semillas). Falta la etiqueta de git, que autoriza Guillermo | Observación 3 de la profesora |
+| Congelamiento | Contenido definido en la sección 6 de `especificacion_perturbaciones.md` v1.1 (menú, rangos, escenarios, división, definición de falla distinta y semillas). Falta la etiqueta de git, que autoriza Guillermo | Observación 3 de la profesora |
 
 ---
 
