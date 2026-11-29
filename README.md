@@ -2,7 +2,7 @@
 
 Simulador de la planta de combustión de una caldera industrial a gas, que servirá de entorno para un agente que busca fallas de seguridad en el controlador del quemador (proyecto semestral 2026, Doctorado en Inteligencia Artificial).
 
-En la etapa actual está implementada solo la planta, en lazo abierto. La referencia única del modelo es [`especificacion_planta.md`](INSTRUCCIONES%20INICIALES/especificacion_planta.md) (v1.0), y en este documento "§" remite a sus secciones. Los símbolos siguen [`docs/notacion.md`](docs/notacion.md), que también da el nombre en el código de cada símbolo.
+En la etapa actual está implementada solo la planta, en lazo abierto. La referencia única del modelo es [`especificacion_planta.md`](INSTRUCCIONES%20INICIALES/especificacion_planta.md) (v1.1), y en este documento "§" remite a sus secciones. Los símbolos siguen [`docs/notacion.md`](docs/notacion.md), que también da el nombre en el código de cada símbolo.
 
 ## Instalación y uso
 

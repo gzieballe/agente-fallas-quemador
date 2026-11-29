@@ -60,11 +60,29 @@ Esta tabla es la referencia única de notación. Los símbolos de la especificac
 | $\tau_M$ | Constante de tiempo del analizador | s | `tau_M` |
 | $a_F, a_A, a_H, a_M$ | Coeficientes de bloque, $a = e^{-\Delta t/\tau}$ | — | `a_F`, `a_A`, `a_H`, `a_M` |
 | $\theta$ | Retardo de transporte pedido | s | `theta` |
-| $\theta_{\mathrm{ef}}$ | Retardo efectivo tras el redondeo | s | `theta_efectivo` |
-| $n$ | Pasos de retardo, $\theta_{\mathrm{ef}} / \Delta t$ | — | `n` |
+| $n$ | Pasos de retardo, $\theta/\Delta t$ redondeado al entero más cercano, con los empates hacia arriba | — | `n` |
+| $\theta_{\mathrm{ef}} = n\,\Delta t$ | Retardo efectivo tras el redondeo | s | `theta_efectivo` |
+
+## Símbolos generales
+
+Símbolos de la especificación que no son variables del modelo. Aparecen en las pruebas y en la justificación de los parámetros.
+
+| Símbolo | Significado | Unidad | Nombre en el código |
+|---|---|---|---|
+| $t$ | Tiempo continuo | s | `t` |
+| $k_0$ | Paso en que ocurre un cambio, usado como referencia en la prueba 4 | — | `k0` |
+| $\tau$ | Constante de tiempo de un bloque de primer orden cualquiera | s | `tau` |
+| $a$ | Coeficiente de un bloque de primer orden cualquiera, $a = e^{-\Delta t/\tau}$ | — | `a` |
+| $T_{90}$ | Tiempo en que el analizador completa el 90 % de su respuesta a un escalón, con $\tau_M = T_{90}/\ln 10$ | s | — |
+| $V$ | Volumen del hogar | $\mathrm{m^3}$ | — |
+| $Q$ | Caudal volumétrico de gases a través del hogar, con $\tau_H = V/Q$ | $\mathrm{m^3/s}$ | — |
+| $z(t)$ | Salida de un bloque de primer orden cualquiera, en la prueba 3 | según el bloque | `z` |
+| $z_{\mathrm{inicial}}$ | Valor de $z$ antes del escalón | según el bloque | `z_inicial` |
+| $z_{\mathrm{final}}$ | Valor al que tiende $z$ después del escalón | según el bloque | `z_final` |
 
 ## Reglas
 
 1. En figuras, ejes y leyendas usan los símbolos de esta tabla, por ejemplo $C_{kF}$ y no $C_F$.
 2. En el código se usan los nombres de la última columna. Los comentarios que remiten a una ecuación pueden usar el nombre del código.
 3. Los símbolos del controlador, las perturbaciones y el agente se agregarán a esta tabla cuando se aprueben sus especificaciones.
+4. Un símbolo sin subíndice $k$ designa la señal completa, y con subíndice $k$ designa su valor en el paso $k$. Por ejemplo, $F$ es la trayectoria del caudal real de gas y $F_k$ es su valor en el paso $k$.

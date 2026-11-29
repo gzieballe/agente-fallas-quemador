@@ -1,6 +1,8 @@
 # Especificación del modelo de planta (simulador de caldera)
 
-Versión 1.0 · Guillermo Zieballe Jarpa · Proyecto semestral 2026, agente de búsqueda de fallas en un controlador de quemador
+Versión 1.1 · Guillermo Zieballe Jarpa · Proyecto semestral 2026, agente de búsqueda de fallas en un controlador de quemador
+
+Cambios de la versión 1.1 respecto a la 1.0, autorizados por Guillermo el 28 de noviembre de 2026. En la prueba 3 de la sección 8, la variable genérica $x$ pasa a ser $z$, para no confundirla con los átomos de carbono del combustible de `docs/notacion.md`. "Caudal nominal de combustible" pasa a ser "caudal nominal de gas". El modelo, los parámetros y los criterios de aprobación no cambian.
 
 Este documento es la referencia única para implementar el modelo de la planta. Toda ecuación, parámetro y supuesto del código debe poder rastrearse hasta una sección de este archivo. Si algo falta o es ambiguo, se pregunta antes de suponer.
 
@@ -26,7 +28,7 @@ Quedan fuera de esta etapa, y no deben implementarse todavía
 | Magnitud | Convención |
 |---|---|
 | Tiempo | Segundos |
-| Caudales $F$ y $A$ | Normalizados por el caudal nominal de combustible, en las mismas condiciones de referencia ($\mathrm{m^3}$ normales). $F_{\mathrm{nom}} = 1$ |
+| Caudales $F$ y $A$ | Normalizados por el caudal nominal de gas, en las mismas condiciones de referencia ($\mathrm{m^3}$ normales). $F_{\mathrm{nom}} = 1$ |
 | Fracción de $\mathrm{O_2}$ ($H$, $M$, $\mathrm{O}_2^{\mathrm{eq}}$) | Fracción molar en base húmeda, entre 0 y 1. El porcentaje se usa solo en gráficos e informes |
 | Índice de paso | $k = 0, 1, 2, \dots$, con $t_k = k\,\Delta t$ |
 | Constantes de bloque | Para cada bloque con constante $\tau$, el coeficiente es $a = \exp(-\Delta t / \tau)$ |
@@ -50,7 +52,7 @@ Quedan fuera de esta etapa, y no deben implementarse todavía
 | Constante del analizador | $\tau_M$ | $4{,}3\ \mathrm{s}$ | — | Fichas ABB ZFG2 y Fuji ZSB, $T_{90} \le 10\ \mathrm{s}$, con $\tau = T_{90} / \ln 10$ |
 | Retardo de transporte | $\theta$ | $6\ \mathrm{s}$ | $4$ – $60\ \mathrm{s}$ | Pellegrinetti y Bentsman (1996); Lipták (2006), pp. 1581 y 1616 |
 | Paso de tiempo | $\Delta t$ | $0{,}1\ \mathrm{s}$ | — | Åström y Wittenmark (1997), cap. 2 |
-| Caudal nominal de combustible | $F_{\mathrm{nom}}$ | $1$ | — | Normalización |
+| Caudal nominal de gas | $F_{\mathrm{nom}}$ | $1$ | — | Normalización |
 | Caudal nominal de aire | $A_{\mathrm{nom}}$ | $\lambda_{\mathrm{nom}}\, R_{\mathrm{st}}\, F_{\mathrm{nom}} = 10{,}948$ | — | Derivado |
 
 ### 3.2 Reglas para los parámetros
@@ -186,7 +188,7 @@ La cola del retardo se llena con $n$ copias de $\mathrm{O}_2^{\mathrm{eq}}(\lamb
 |---|---|---|
 | 1 | Estequiometría | $\mathrm{O}_2^{\mathrm{eq}}(1{,}0) = 0$; $\mathrm{O}_2^{\mathrm{eq}}(1{,}15) = 0{,}025109$ con error menor que $10^{-6}$; $\mathrm{O}_2^{\mathrm{eq}}(0{,}9) = 0$ |
 | 2 | Estado estacionario | Partiendo del estado nominal con consignas nominales, durante 1000 pasos ninguna variable cambia más de $10^{-12}$ y no hay falla |
-| 3 | Respuesta de cada bloque | Ante un escalón en la entrada de cada bloque, su salida coincide con la solución exacta $x(t) = x_{\mathrm{final}} + (x_{\mathrm{inicial}} - x_{\mathrm{final}})\, e^{-t/\tau}$ en cada instante $t_k$, con error menor que $10^{-10}$ |
+| 3 | Respuesta de cada bloque | Ante un escalón en la entrada de cada bloque, su salida coincide con la solución exacta $z(t) = z_{\mathrm{final}} + (z_{\mathrm{inicial}} - z_{\mathrm{final}})\, e^{-t/\tau}$ en cada instante $t_k$, con error menor que $10^{-10}$ |
 | 4 | Retardo exacto | Tras un cambio en $H$ en el paso $k_0$, la entrada que recibe el analizador no cambia antes del paso $k_0 + n$ y sí cambia en ese paso |
 | 5 | Inicialización de la cola | En los primeros $n$ pasos desde el estado nominal, la entrada del analizador es exactamente $\mathrm{O}_2^{\mathrm{eq}}(\lambda_{\mathrm{nom}})$ |
 | 6 | Convergencia con el paso | Un escalón de $+5\,\%$ en la consigna de gas simulado con $\Delta t = 0{,}1\ \mathrm{s}$ y con $\Delta t = 0{,}01\ \mathrm{s}$ produce trayectorias de $M$ cuya diferencia máxima es menor que el $2\,\%$ del cambio total de $M$. La diferencia esperada es cercana al $1\,\%$ y proviene del supuesto 5 de la sección 6 |

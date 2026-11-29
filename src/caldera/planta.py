@@ -60,9 +60,9 @@ def razon_de_aire(F: float, A: float, p: ParametrosPlanta) -> float:
     return A / (p.R_st * F)
 
 
-def _primer_orden(x: float, u: float, a: float) -> float:
-    """Bloque de primer orden discretizado con retención de orden cero: x_{k+1} = a x_k + (1 - a) u_k."""
-    return a * x + (1 - a) * u
+def _primer_orden(z: float, entrada: float, a: float) -> float:
+    """Bloque de primer orden discretizado con retención de orden cero, z_{k+1} = a z_k + (1 - a) entrada_k."""
+    return a * z + (1 - a) * entrada
 
 
 def paso(estado: EstadoPlanta, consignas: Consignas, p: ParametrosPlanta) -> tuple[EstadoPlanta, SalidasPaso]:

@@ -1,5 +1,5 @@
 # Parámetros de la planta (simulador de caldera, lazo abierto).
-# Referencia: especificacion_planta.md v1.0, sección 3. Este archivo es la única
+# Referencia: especificacion_planta.md v1.1, sección 3. Este archivo es la única
 # fuente de valores numéricos del modelo (regla 3.2.1). Cada valor lleva su fuente
 # copiada de la columna "Fuente" de la tabla 3.1 (regla 3.2.2).
 # Las magnitudes derivadas (R_st, A_nom, a_X, n) no se guardan aquí: las calcula
@@ -24,7 +24,7 @@ n2_por_o2 = 3.76
 lambda_nom = 1.15
 # Umbral de falla: Turns (2012), cap. 2; Lipták (2006), p. 1577.
 lambda_falla = 1.0
-# Caudal nominal de combustible: normalización (sección 2).
+# Caudal nominal de gas: normalización (sección 2).
 F_nom = 1.0
 
 [dinamica]

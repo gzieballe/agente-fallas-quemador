@@ -22,8 +22,9 @@ def correr(estado, consignas, p, pasos):
     return estados, salidas
 
 
-def exacta(x0, xf, tau, t):
-    return xf + (x0 - xf) * math.exp(-t / tau)
+def exacta(z_inicial, z_final, tau, t):
+    """Solución exacta de la prueba 3, z(t) = z_final + (z_inicial - z_final) e^{-t/tau}."""
+    return z_final + (z_inicial - z_final) * math.exp(-t / tau)
 
 
 # ---------------------------------------------------------------- prueba 2
