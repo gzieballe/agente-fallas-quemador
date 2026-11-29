@@ -18,6 +18,7 @@ import math
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import NamedTuple
 
 import numpy as np
 
@@ -99,11 +100,138 @@ def cargar_parametros_estimacion(amb: ParametrosAmbiente, ruta: str | Path | Non
     )
 
 
+# ---------------------------------------------------------------- cadenas (sección 3)
+@dataclass(frozen=True, eq=False)
+class EstadoCadenas:
+    """Estado simulado de las tres cadenas en el paso k, para P_F, P_A y P_O puntos y P_H valores
+    de tau_H. Inmutable; sus arreglos son de solo lectura."""
+
+    F: np.ndarray             # (P_F,) F_k
+    A: np.ndarray             # (P_A,) A_k
+    H: np.ndarray             # (P_H,) H_k
+    historia_H: np.ndarray    # (P_H, n_max): H_{k-n_max}, ..., H_{k-1}, el más antiguo primero
+    M: np.ndarray             # (P_O,) M_k
+
+    def __post_init__(self) -> None:
+        for nombre in ("F", "A", "H", "historia_H", "M"):
+            object.__setattr__(self, nombre, _solo_lectura(getattr(self, nombre)))
+
+
+@dataclass(frozen=True, eq=False)
+class ParametrosCadenas:
+    """Parámetros de los puntos simulados de cada cadena. En el oxígeno, cada punto p usa el
+    valor de tau_H de índice iH[p], el retardo n[p] y la constante tau_M[p]."""
+
+    tau_F: np.ndarray
+    tau_A: np.ndarray
+    tau_H: np.ndarray
+    iH: np.ndarray
+    n: np.ndarray
+    tau_M: np.ndarray
+    n_max: int
+
+
+def cadenas_de_la_grilla(pe: ParametrosEstimacion) -> ParametrosCadenas:
+    return ParametrosCadenas(tau_F=pe.tau_F, tau_A=pe.tau_A, tau_H=pe.tau_H, iH=pe.iH,
+                             n=pe.n[pe.iT], tau_M=pe.tau_M[pe.iM], n_max=pe.n_max)
+
+
+def cadenas_de_un_punto(pe: ParametrosEstimacion, tau_F: float, tau_A: float, tau_H: float,
+                        n: int, tau_M: float) -> ParametrosCadenas:
+    """Un solo punto con parámetros cualesquiera, por ejemplo los verdaderos (prueba 6)."""
+    if not 0 < n <= pe.n_max:
+        raise ValueError(f"El retardo de {n} pasos está fuera de 1 a {pe.n_max}.")
+    return ParametrosCadenas(tau_F=np.array([tau_F]), tau_A=np.array([tau_A]), tau_H=np.array([tau_H]),
+                             iH=np.array([0]), n=np.array([int(n)]), tau_M=np.array([tau_M]), n_max=pe.n_max)
+
+
+def estado_nominal(pe: ParametrosEstimacion, pc: ParametrosCadenas) -> EstadoCadenas:
+    """Equilibrio nominal (sección 4.3): no depende de los parámetros, y la cola está llena."""
+    from caldera.planta import estado_inicial
+
+    e0 = estado_inicial(pe.amb.controlador.planta_nominal)
+    return EstadoCadenas(
+        F=np.full(len(pc.tau_F), e0.F), A=np.full(len(pc.tau_A), e0.A), H=np.full(len(pc.tau_H), e0.H),
+        historia_H=np.full((len(pc.tau_H), pc.n_max), e0.H), M=np.full(len(pc.n), e0.M),
+    )
+
+
+class Bloque(NamedTuple):
+    """Datos observables de un bloque de pasos entre dos decisiones (tabla 5.4)."""
+
+    F_med: np.ndarray
+    A_med: np.ndarray
+    M_med: np.ndarray
+    C_F: np.ndarray
+    C_A: np.ndarray
+    c: float
+    b_F: float
+    b_A: float
+    b_M: float
+    atascado: bool
+
+
+def bloque_de(obs) -> Bloque:
+    """Extrae de una Observacion lo que usa el estimador."""
+    return Bloque(obs.F_med, obs.A_med, obs.M_med, obs.C_F, obs.C_A, obs.c, obs.b_F, obs.b_A,
+                  obs.b_M, obs.atascado)
+
+
+def entrada_oxigeno(bloque: Bloque, pe: ParametrosEstimacion) -> np.ndarray:
+    """O2_eq(lambda_est_k, c_k), con lambda_est calculada con los caudales medidos corregidos por
+    sus sesgos (sección 3)."""
+    from caldera.estequiometria import o2_equilibrio
+    from caldera.planta import razon_de_aire
+
+    pn = pe.amb.controlador.planta_nominal
+    F = np.asarray(bloque.F_med) / (1 + bloque.b_F)
+    A = np.asarray(bloque.A_med) / (1 + bloque.b_A)
+    return np.array([o2_equilibrio(razon_de_aire(f, a, bloque.c, pn), bloque.c, pn)
+                     for f, a in zip(F.tolist(), A.tolist())])
+
+
+class Predicciones(NamedTuple):
+    """Estado de cada punto al inicio de cada paso del bloque, (L, P)."""
+
+    F: np.ndarray
+    A: np.ndarray
+    M: np.ndarray
+
+
+def simular_cadenas(pc: ParametrosCadenas, estado: EstadoCadenas, bloque: Bloque,
+                    pe: ParametrosEstimacion) -> tuple[EstadoCadenas, Predicciones]:
+    """Simula las tres cadenas durante el bloque, vectorizadas sobre los puntos (requisito 7.6),
+    con las ecuaciones y el orden de `paso` de la planta. Función pura."""
+    dt = pe.dt
+    L = len(bloque.C_F)
+    a_F, a_A, a_H, a_M = (np.exp(-dt / np.asarray(t, dtype=float)) for t in (pc.tau_F, pc.tau_A, pc.tau_H, pc.tau_M))
+    C_F, C_A = np.asarray(bloque.C_F), np.asarray(bloque.C_A)
+    u = entrada_oxigeno(bloque, pe)
+
+    F = np.empty((L + 1, len(pc.tau_F)))
+    A = np.empty((L + 1, len(pc.tau_A)))
+    H = np.empty((L + 1, len(pc.tau_H)))
+    M = np.empty((L + 1, len(pc.n)))
+    F[0], A[0], H[0], M[0] = estado.F, estado.A, estado.H, estado.M
+    for k in range(L):
+        F[k + 1] = a_F * F[k] + (1 - a_F) * C_F[k]
+        A[k + 1] = A[k] if bloque.atascado else a_A * A[k] + (1 - a_A) * C_A[k]
+        H[k + 1] = a_H * H[k] + (1 - a_H) * u[k]
+    # Historia extendida: la columna n_max + k contiene H_k del bloque (k = 0..L-1).
+    ext = np.concatenate([estado.historia_H, H[:L].T], axis=1)
+    base = pc.n_max - np.asarray(pc.n)
+    for k in range(L):
+        entrada = ext[pc.iH, base + k]          # H_{k-n} de cada punto
+        M[k + 1] = a_M * M[k] + (1 - a_M) * entrada
+    nuevo = EstadoCadenas(F=F[L], A=A[L], H=H[L], historia_H=ext[:, L:], M=M[L])
+    return nuevo, Predicciones(F=F[:L], A=A[:L], M=M[:L])
+
+
 # ---------------------------------------------------------------- creencia
 @dataclass(frozen=True, eq=False)
 class Creencia:
-    """Creencia de las tres cadenas: log-pesos normalizados y estado simulado de cada punto en el
-    paso k del episodio. Inmutable y copiable (requisito 7.3); sus arreglos son de solo lectura.
+    """Creencia de las tres cadenas: log-pesos normalizados de cada punto de la grilla y estado
+    simulado de cada punto en el paso k del episodio. Inmutable y copiable (requisito 7.3).
 
     Los pesos persisten entre episodios de un mismo escenario; el estado vuelve al equilibrio
     nominal al iniciar cada episodio (sección 4.5)."""
@@ -111,15 +239,11 @@ class Creencia:
     logw_F: np.ndarray        # puntos_tau_F
     logw_A: np.ndarray        # puntos_tau_A
     logw_O: np.ndarray        # puntos del producto del oxígeno
-    F: np.ndarray             # F_k de cada punto de la grilla del gas
-    A: np.ndarray             # A_k de cada punto de la grilla del aire
-    H: np.ndarray             # H_k de cada valor de tau_H
-    historia_H: np.ndarray    # (puntos_tau_H, n_max): H_{k-n_max}, ..., H_{k-1}, el más antiguo primero
-    M: np.ndarray             # M_k de cada punto del producto del oxígeno
+    estado: EstadoCadenas
     k: int = 0                # paso del episodio al que corresponde el estado
 
     def __post_init__(self) -> None:
-        for nombre in ("logw_F", "logw_A", "logw_O", "F", "A", "H", "historia_H", "M"):
+        for nombre in ("logw_F", "logw_A", "logw_O"):
             object.__setattr__(self, nombre, _solo_lectura(getattr(self, nombre)))
 
     @property
@@ -128,31 +252,17 @@ class Creencia:
         return np.exp(self.logw_F), np.exp(self.logw_A), np.exp(self.logw_O)
 
 
-def _estado_nominal(pe: ParametrosEstimacion) -> dict[str, np.ndarray]:
-    """Equilibrio nominal (sección 4.3): no depende de los parámetros, y la cola está llena."""
-    from caldera.planta import estado_inicial
-
-    e0 = estado_inicial(pe.amb.controlador.planta_nominal)
-    return {
-        "F": np.full(pe.puntos_tau_F, e0.F),
-        "A": np.full(pe.puntos_tau_A, e0.A),
-        "H": np.full(pe.puntos_tau_H, e0.H),
-        "historia_H": np.full((pe.puntos_tau_H, pe.n_max), e0.H),
-        "M": np.full(pe.puntos_oxigeno, e0.M),
-    }
-
-
 def creencia_inicial(pe: ParametrosEstimacion) -> Creencia:
     """Pesos iguales en cada cadena (sección 4.2) y estado de equilibrio nominal (sección 4.3)."""
-    uniforme = {
-        "logw_F": np.full(pe.puntos_tau_F, -math.log(pe.puntos_tau_F)),
-        "logw_A": np.full(pe.puntos_tau_A, -math.log(pe.puntos_tau_A)),
-        "logw_O": np.full(pe.puntos_oxigeno, -math.log(pe.puntos_oxigeno)),
-    }
-    return Creencia(**uniforme, **_estado_nominal(pe), k=0)
+    return Creencia(
+        logw_F=np.full(pe.puntos_tau_F, -math.log(pe.puntos_tau_F)),
+        logw_A=np.full(pe.puntos_tau_A, -math.log(pe.puntos_tau_A)),
+        logw_O=np.full(pe.puntos_oxigeno, -math.log(pe.puntos_oxigeno)),
+        estado=estado_nominal(pe, cadenas_de_la_grilla(pe)), k=0,
+    )
 
 
 def nuevo_episodio(creencia: Creencia, pe: ParametrosEstimacion) -> Creencia:
     """Conserva los pesos y devuelve el estado de cada punto al equilibrio nominal (sección 4.5)."""
     return Creencia(logw_F=creencia.logw_F, logw_A=creencia.logw_A, logw_O=creencia.logw_O,
-                    **_estado_nominal(pe), k=0)
+                    estado=estado_nominal(pe, cadenas_de_la_grilla(pe)), k=0)
