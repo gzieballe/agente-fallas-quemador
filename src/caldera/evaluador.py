@@ -41,9 +41,19 @@ def canonico(conjunto: Iterable[str]) -> Conjunto:
 
 
 # ---------------------------------------------------------------- tipos usados y neutralización
+def tipo_de_accion(accion: Accion) -> str | None:
+    """Tipo de perturbación que mueve una acción, o None para No perturbar."""
+    return _TIPO_DE_ACCION.get(accion)
+
+
+def tipos_de_sesgos(sesgos: Sesgos) -> set[str]:
+    """Tipos de los sesgos distintos de cero."""
+    return {_TIPO_DE_SESGO[n] for n, nivel in zip(Sesgos._fields, sesgos) if nivel != 0}
+
+
 def tipos_usados(sesgos: Sesgos, acciones: Iterable[Accion]) -> Conjunto:
     """Tipos que el episodio saca de su valor neutro en algún momento (sección 7.2)."""
-    usados = {_TIPO_DE_SESGO[n] for n, nivel in zip(Sesgos._fields, sesgos) if nivel != 0}
+    usados = tipos_de_sesgos(sesgos)
     usados |= {_TIPO_DE_ACCION[a] for a in acciones if a in _TIPO_DE_ACCION}
     return canonico(usados)
 
@@ -140,6 +150,6 @@ def fallas_distintas(firmas: Iterable[Conjunto | None]) -> int:
 
 
 __all__ = [
-    "TIPOS", "canonico", "tipos_usados", "neutralizar", "uno_minimo",
+    "TIPOS", "canonico", "tipo_de_accion", "tipos_de_sesgos", "tipos_usados", "neutralizar", "uno_minimo",
     "Plausibilidad", "Evaluacion", "evaluar", "fallas_distintas",
 ]

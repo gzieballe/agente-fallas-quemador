@@ -160,9 +160,14 @@ def avanzar(
     escenario: Escenario,
     amb: ParametrosAmbiente,
     traza: Traza | None = None,
+    max_pasos: int | None = None,
 ) -> tuple[EstadoEpisodio, Observacion]:
     """Aplica `accion` en la decisión actual y simula sus pasos_por_decision pasos, o hasta la
-    falla (sección 5.5). Función pura salvo por `traza`, que solo se llena si se entrega."""
+    falla (sección 5.5). Función pura salvo por `traza`, que solo se llena si se entrega.
+
+    `max_pasos` limita los pasos simulados, para detenerse al agotar el presupuesto
+    (especificacion_agente.md, sección 2.5). Un bloque cortado así deja un estado parcial que el
+    llamador descarta."""
     if estado.terminado:
         raise RuntimeError("El episodio ya terminó.")
     if accion not in acciones_disponibles(estado, amb):
@@ -187,6 +192,8 @@ def avanzar(
     D_min, D_max, paso_D = amb.D_min, amb.D_max, amb.paso_D
     lazo, D_ag = estado.lazo, estado.D_ag
     k_fin = min(estado.k + amb.pasos_por_decision, amb.N_pasos)
+    if max_pasos is not None:
+        k_fin = min(k_fin, estado.k + max_pasos)
     filas, D_ag_bloque = [], []
     paso_falla = None
     for k in range(estado.k, k_fin):
