@@ -82,11 +82,13 @@ Entradas de la planta en cada paso, además de las consignas. Su valor neutro de
 | $\tilde{A}_k$ | Caudal de aire medido | normalizado | `A_med` |
 | $\tilde{M}_k$ | Fracción de $\mathrm{O_2}$ medida por el analizador | fracción molar | `M_med` |
 
+Con ruido, $\tilde{F}_k = (1 + b_{kF} + \varepsilon_{kF})\,F_k$, $\tilde{A}_k = (1 + b_{kA} + \varepsilon_{kA})\,A_k$ y $\tilde{M}_k = M_k + b_{kM} + \varepsilon_{kM}$, con $\varepsilon = 0$ como valor neutro (especificación del controlador v1.1, sección 3.3).
+
 ## Controlador
 
 | Símbolo | Significado | Unidad | Nombre en el código |
 |---|---|---|---|
-| $D_k$ | Demanda de fuego | normalizado | `D` |
+| $D_k$ | Demanda de fuego que recibe el controlador, $D^{\mathrm{ag}}_k + \eta_k$ recortada a $[D_{\min}, D_{\max}]$ (especificación de perturbaciones, sección 4.3) | normalizado | `D` |
 | $D_{\min}$, $D_{\max}$ | Rango de la demanda | normalizado | `D_min`, `D_max` |
 | — | Fracción de la capacidad máxima que corresponde al punto nominal, 0,75 | — | `fraccion_carga_nominal` |
 | — | Fracción de la capacidad máxima que corresponde a $D_{\min}$, 0,30 | — | `fraccion_carga_minima` |
@@ -101,6 +103,28 @@ Entradas de la planta en cada paso, además de las consignas. Su valor neutro de
 | $\tau_c$ | Constante de diseño de la corrección | s | `tau_c` |
 | $k_{\mathrm{O_2}}$ | Ganancia del camino de $u$ a $\tilde{M}$ | fracción molar | `k_o2` |
 | $\theta_{\mathrm{ef,O_2}}$ | Retardo efectivo del camino de $u$ a $\tilde{M}$ | s | `theta_ef_o2` |
+
+## Ambiente y escenarios
+
+Símbolos de `docs/especificacion_perturbaciones.md` v1.0, sección 12.
+
+| Símbolo | Significado | Unidad | Nombre en el código |
+|---|---|---|---|
+| $\bar{c}$ | Valor máximo de $\lvert c_k \rvert$ | — | `c_max` |
+| $\bar{b}_F$, $\bar{b}_A$ | Valor máximo de los sesgos relativos de caudal | — | `b_F_max`, `b_A_max` |
+| $\bar{b}_M$ | Valor máximo del sesgo del analizador | fracción molar | `b_M_max` |
+| $D^{\mathrm{ag}}_k$ | Carga que elige el agente | normalizado | `D_ag` |
+| $\bar{r}_D$ | Pendiente máxima de la carga | 1/s | `r_D_max` |
+| $\eta_k$ | Fluctuación exógena de la carga | normalizado | `eta` |
+| $\tau_D$ | Constante de tiempo de la fluctuación | s | `tau_D` |
+| $\sigma_D$ | Desviación estacionaria de la fluctuación | normalizado | `sigma_D` |
+| $a_D$ | Coeficiente de la fluctuación, $e^{-\Delta t/\tau_D}$ | — | `a_D` |
+| $\varepsilon_{kF}$, $\varepsilon_{kA}$ | Ruido relativo de los medidores de caudal | — | `eps_F`, `eps_A` |
+| $\varepsilon_{kM}$ | Ruido absoluto del analizador | fracción molar | `eps_M` |
+| $\sigma_F$, $\sigma_A$, $\sigma_M$ | Desviaciones estándar del ruido | — y fracción molar | `sigma_F`, `sigma_A`, `sigma_M` |
+| $T_{\mathrm{ep}}$ | Duración del episodio | s | `T_ep` |
+| $\Delta t_{\mathrm{d}}$ | Intervalo de decisión | s | `dt_decision` |
+| $N_{\mathrm{esc}}$ | Número de escenarios | — | `N_esc` |
 
 ## Símbolos generales
 
@@ -123,7 +147,7 @@ Símbolos de la especificación que no son variables del modelo. Aparecen en las
 
 1. En figuras, ejes y leyendas usan los símbolos de esta tabla, por ejemplo $C_{kF}$ y no $C_F$.
 2. En el código se usan los nombres de la última columna. Los comentarios que remiten a una ecuación pueden usar el nombre del código.
-3. Los símbolos del agente y de las magnitudes de las perturbaciones se agregarán a esta tabla cuando se aprueben sus especificaciones.
+3. Los símbolos del agente se agregarán a esta tabla cuando se apruebe su especificación. Los de las perturbaciones y los escenarios están en la sección Ambiente y escenarios.
 4. Un símbolo sin subíndice $k$ designa la señal completa, y con subíndice $k$ designa su valor en el paso $k$. Por ejemplo, $F$ es la trayectoria del caudal real de gas y $F_k$ es su valor en el paso $k$.
 5. Las magnitudes sin marca son reales, la tilde marca magnitudes medidas y el sombrero magnitudes supuestas por el controlador. Por ejemplo, $F_k$ es el caudal real de gas, $\tilde{F}_k$ el que reporta el medidor y $\hat{R}_{\mathrm{st}}$ el aire estequiométrico que supone el controlador. La falla se evalúa siempre sobre magnitudes reales.
 6. $M_k$ es una magnitud real, el estado físico de la celda del analizador, que responde con retardo y sin sesgo. Lo que el analizador reporta es $\tilde{M}_k$. Se describe como "respuesta del analizador" y no como "fracción de $\mathrm{O_2}$ medida". El nombre `M` del código no cambia.

@@ -35,6 +35,24 @@ Las entradas se agrupan en tres tipos. Los **cambios** modifican algo declarado.
 | **Ahora** | Se elimina el indicador de estabilidad de llama, en coherencia con 1.2. El margen de seguridad no es una medición directa, porque depende de $\lambda$ real, que el agente no observa. El agente lo calcula sobre su modelo interno |
 | **Justificación** | Coherencia con 1.1 y 1.2, y con la clasificación del entorno como parcialmente observable |
 
+### 1.4 Escalones de carga
+
+| | |
+|---|---|
+| **Avance** | Incluía escalones de carga en el menú de perturbaciones |
+| **Ahora** | Se reemplazan por rampas con pendiente máxima de 35 % de la capacidad por minuto |
+| **Justificación** | El control de una caldera se diseña para cambios de carga de hasta 10 a 35 % por minuto (Lipták, 2006, p. 1574). Especificado en `especificacion_perturbaciones.md` v1.0, sección 3.5 |
+| **Fecha** | 29 de noviembre de 2026, antes de evaluar el agente |
+
+### 1.5 Plausibilidad
+
+| | |
+|---|---|
+| **Avance** | Definía como métrica secundaria la log-probabilidad media de las secuencias que causan cada falla |
+| **Ahora** | Se reemplaza por el número de tipos del conjunto mínimo y el tamaño relativo de sus sesgos |
+| **Justificación** | No hay datos para asignar probabilidades a las perturbaciones. Por ejemplo, ninguna fuente da frecuencias de atascamiento de dámperes. Especificado en `especificacion_perturbaciones.md` v1.0, sección 7.5 |
+| **Fecha** | 29 de noviembre de 2026, antes de evaluar el agente |
+
 ---
 
 ## 2. Precisiones
@@ -79,6 +97,46 @@ Las entradas se agrupan en tres tipos. Los **cambios** modifican algo declarado.
 | **Ahora** | La planta entrega los caudales medidos $\tilde{F}_k = (1 + b_{kF})\,F_k$ y $\tilde{A}_k = (1 + b_{kA})\,A_k$, instantáneos y con error multiplicativo, y los selectores de límites cruzados trabajan sobre ellos |
 | **Justificación** | Pendiente resuelto con la sección 3 de `especificacion_controlador.md` v1.0. El error multiplicativo es coherente con la calibración relativa de la medición de aire que describe Lipták (2006, p. 1575) |
 
+### 2.6 Sensores
+
+| | |
+|---|---|
+| **Avance** | Listaba $\mathrm{O_2}$, caudales y carga |
+| **Ahora** | Se agregan las señales internas del controlador ($u_k$, $\lambda_{\mathrm{sp},k}$, pedidos y consignas), sin dar acceso a ninguna magnitud real de la planta ni a los parámetros del escenario |
+| **Justificación** | Corresponde a una prueba de caja gris (Corso et al., 2021, sección 2). Especificado en `especificacion_perturbaciones.md` v1.0, sección 5.4 |
+
+### 2.7 Falla distinta
+
+| | |
+|---|---|
+| **Avance** | Hablaba de la perturbación dominante |
+| **Ahora** | La falla se caracteriza por su firma, la familia de conjuntos mínimos de tipos de perturbación necesarios para la falla. Dos fallas de un mismo escenario son distintas si sus firmas son distintas |
+| **Justificación** | Una falla puede necesitar varias perturbaciones a la vez. Sigue la idea de Zeller y Hildebrandt (2002). Especificado en `especificacion_perturbaciones.md` v1.0, sección 7 |
+
+### 2.8 Número de escenarios
+
+| | |
+|---|---|
+| **Avance** | Al menos 30 escenarios |
+| **Ahora** | 50 escenarios, 35 de desarrollo y 15 reservados, sujeto a la medición de costo de la sección 10 de `especificacion_perturbaciones.md` v1.0 |
+| **Justificación** | Da más potencia a la prueba pareada. Decidido antes de cualquier resultado |
+
+### 2.9 Ruido y fluctuaciones de carga
+
+| | |
+|---|---|
+| **Avance** | No fijaba el ruido de medición ni las fluctuaciones de carga |
+| **Ahora** | El ruido de medición se fija con la repetibilidad de las fichas de los instrumentos. Las fluctuaciones de carga no controladas por el agente se implementan con el modelo identificado por Pellegrinetti y Bentsman (1996) con datos de planta |
+| **Justificación** | Observación 3 de la profesora, que pide plausibilidad física. Especificado en `especificacion_perturbaciones.md` v1.0, secciones 4.2 y 4.3 |
+
+### 2.10 Retardo del dámper
+
+| | |
+|---|---|
+| **Avance** | Mencionaba el retardo del dámper entre las acciones del agente |
+| **Ahora** | La lentitud del dámper se representa con $\tau_A$, oculto y sorteado por escenario, no como acción del agente |
+| **Justificación** | Es una propiedad del equipo y no un evento. Especificado en `especificacion_perturbaciones.md` v1.0, sección 4.1 |
+
 ---
 
 ## 3. Pendientes
@@ -86,16 +144,17 @@ Las entradas se agrupan en tres tipos. Los **cambios** modifican algo declarado.
 | Tema | Qué falta decidir | Origen |
 |---|---|---|
 | Estimación de estado | Cómo estima el agente el estado de la planta para inicializar su copia del simulador | Observación 2 de la profesora |
-| Menú de perturbaciones | Magnitudes y fuentes, incluida la variación del poder calorífico del gas, que exige que la composición del combustible pueda cambiar durante el episodio | Avance, sección Actuadores |
 | Valor del presupuesto | Si 1000 sigue siendo adecuado al contar las simulaciones internas, y en qué unidad (episodios o pasos simulados) | Precisión 2.1 |
 | Margen de seguridad | Definición y normalización de la heurística, que el avance nombró sin definir | Avance, sección Técnica |
-| Congelamiento | Etiqueta en git del sistema completo antes de evaluar el agente | Observación 3 de la profesora |
+| Congelamiento | Contenido definido en la sección 6 de `especificacion_perturbaciones.md` v1.0 (menú, rangos, escenarios, división, definición de falla distinta y semillas). Falta la etiqueta de git, que autoriza Guillermo | Observación 3 de la profesora |
 
 ---
 
 ## Referencias
 
 - Baukal, C. E. y Schwartz, R. E. (eds.) (2003). *Industrial Burners Handbook*. CRC Press.
+- Corso, A., Moss, R., Koren, M., Lee, R. y Kochenderfer, M. J. (2021). A survey of algorithms for black-box safety validation of cyber-physical systems. *Journal of Artificial Intelligence Research*, 72, 377–428.
 - Dukelow, S. G., Lipták, B. G., Cheng, X. y Meeker, R. H. (2006). Boiler control and optimization. En B. G. Lipták (ed.), *Instrument Engineers' Handbook, Vol. 2*, 4.ª ed., sección 8.6. CRC Press.
 - Pellegrinetti, G. y Bentsman, J. (1996). Nonlinear control oriented boiler modeling: A benchmark problem for controller design. *IEEE Transactions on Control Systems Technology*, 4(1), 57–64.
 - Skogestad, S. (2003). Simple analytic rules for model reduction and PID controller tuning. *Journal of Process Control*, 13(4).
+- Zeller, A. y Hildebrandt, R. (2002). Simplifying and isolating failure-inducing input. *IEEE Transactions on Software Engineering*, 28(2), 183–200.

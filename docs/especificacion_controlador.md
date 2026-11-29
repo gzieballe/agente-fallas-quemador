@@ -1,6 +1,8 @@
 # Especificación del controlador y extensión de la planta (lazo cerrado)
 
-Versión 1.0 · Guillermo Zieballe Jarpa · Proyecto semestral 2026, agente de búsqueda de fallas en un controlador de quemador
+Versión 1.1 · Guillermo Zieballe Jarpa · Proyecto semestral 2026, agente de búsqueda de fallas en un controlador de quemador
+
+> **Cambios en la versión 1.1.** Las mediciones de la sección 3.3 incluyen el ruido de medición $\varepsilon$, y la demanda de la sección 4.1 es la de la sección 4.3 de `docs/especificacion_perturbaciones.md` v1.0, según la sección 9 de esa especificación. Lo demás no cambia.
 
 Este documento especifica el controlador de combustión y los cambios que necesita la planta para operar en lazo cerrado. Complementa a `especificacion_planta.md` v1.1, cuyas ecuaciones, parámetros y pruebas siguen vigentes. La notación sigue `docs/notacion.md`, y la sección 9 lista los símbolos nuevos que hay que agregar ahí antes de implementar.
 
@@ -73,7 +75,9 @@ a_A\,A_k + (1 - a_A)\,C_{kA} & \text{si no}
 
 Las mediciones se calculan en una función separada, a partir del estado actual y de las perturbaciones, sin depender de las consignas.
 
-$$\tilde{F}_k = (1 + b_{kF})\,F_k \qquad \tilde{A}_k = (1 + b_{kA})\,A_k \qquad \tilde{M}_k = M_k + b_{kM}$$
+$$\tilde{F}_k = (1 + b_{kF} + \varepsilon_{kF})\,F_k \qquad \tilde{A}_k = (1 + b_{kA} + \varepsilon_{kA})\,A_k \qquad \tilde{M}_k = M_k + b_{kM} + \varepsilon_{kM}$$
+
+con $\varepsilon = 0$ como valor neutro. El ruido de medición $\varepsilon$ está especificado en la sección 4.2 de `docs/especificacion_perturbaciones.md`.
 
 $M_k$ es una magnitud real, el estado de la celda del analizador definido en la versión 1.1, que sigue a $H_{k-n}$ con constante $\tau_M$ y sin sesgo. $\tilde{M}_k$ es lo que el analizador reporta al controlador. Los medidores de caudal son instantáneos, porque responden mucho más rápido que $\tau_F$ y $\tau_A$.
 
@@ -85,7 +89,7 @@ El error de los medidores de caudal es multiplicativo, coherente con la calibrac
 
 ### 4.1 Demanda de fuego
 
-$D_k$ es la petición de calor, una entrada externa del controlador en las mismas unidades normalizadas que el caudal de gas. $D_k = 1$ corresponde al punto nominal, que se fija en el 75 % de la capacidad máxima de la caldera (decisión de diseño). Su rango es
+$D_k$ es la petición de calor, una entrada externa del controlador en las mismas unidades normalizadas que el caudal de gas. Es la demanda de la sección 4.3 de `docs/especificacion_perturbaciones.md`, la carga del agente más la fluctuación exógena, recortada al rango. $D_k = 1$ corresponde al punto nominal, que se fija en el 75 % de la capacidad máxima de la caldera (decisión de diseño). Su rango es
 
 $$D_{\min} = 0{,}4 \le D_k \le D_{\max} = 1{,}333$$
 
