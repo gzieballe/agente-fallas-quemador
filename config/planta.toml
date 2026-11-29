@@ -1,0 +1,56 @@
+# Parámetros de la planta (simulador de caldera, lazo abierto).
+# Referencia: especificacion_planta.md v1.0, sección 3. Este archivo es la única
+# fuente de valores numéricos del modelo (regla 3.2.1). Cada valor lleva su fuente
+# copiada de la columna "Fuente" de la tabla 3.1 (regla 3.2.2).
+# Las magnitudes derivadas (R_st, A_nom, a_X, n) no se guardan aquí: las calcula
+# src/caldera/parametros.py a partir de estos valores.
+
+[combustible]
+# Metano puro, CH4. Simplificación declarada (sección 6).
+# Se guardan los átomos y no los coeficientes, para que la estequiometría derivada
+# (2 O2 por mol de combustible, R_st = 9,52, gases húmedos R_st*lambda + 1) no pueda
+# quedar inconsistente (decisión aprobada antes de implementar).
+atomos_carbono = 1
+atomos_hidrogeno = 4
+
+[aire]
+# N2 por O2 en el aire: Turns (2012), p. 21, aire con 21 % de O2 y 79 % de N2.
+# Con él se deriva R_st = 2 (1 + 3,76) = 9,52: Turns (2012), cap. 2.
+n2_por_o2 = 3.76
+
+[operacion]
+# Razón de aire nominal: Dukelow (1991); Pellegrinetti y Bentsman (1996), O2 = 2,5 % en Abbott;
+# Baukal y Schwartz (2003), p. 562.
+lambda_nom = 1.15
+# Umbral de falla: Turns (2012), cap. 2; Lipták (2006), p. 1577.
+lambda_falla = 1.0
+# Caudal nominal de combustible: normalización (sección 2).
+F_nom = 1.0
+
+[dinamica]
+# Constante de la válvula de gas [s]: Emerson (2019), Control Valve Handbook, Fig. 2.4; EnTech (1998).
+tau_F = 1.0
+# Constante del actuador de aire [s]: Lipták (2006), pp. 1581-1582; Rotork (2013); Siemens SQM45/48.
+tau_A = 5.0
+# Constante de mezcla en el hogar [s]: Baukal y Schwartz (2003), Fig. 18.8, con tau = V/Q; Turns (2012), p. 574.
+tau_H = 1.0
+# Constante del analizador [s]: fichas ABB ZFG2 y Fuji ZSB, T90 <= 10 s, con tau = T90 / ln 10.
+tau_M = 4.3
+# Retardo de transporte [s]: Pellegrinetti y Bentsman (1996); Lipták (2006), pp. 1581 y 1616.
+theta = 6.0
+
+[simulacion]
+# Paso de tiempo [s]: Åström y Wittenmark (1997), cap. 2.
+dt = 0.1
+
+# Rangos para generar escenarios en etapas posteriores (regla 3.2.3).
+# En esta etapa no se usan. Formato: [mínimo, máximo].
+[rangos]
+# Emerson (2019), Control Valve Handbook, Fig. 2.4; EnTech (1998).
+tau_F = [0.3, 2.0]
+# Lipták (2006), pp. 1581-1582; Rotork (2013); Siemens SQM45/48.
+tau_A = [3.0, 10.0]
+# Baukal y Schwartz (2003), Fig. 18.8, con tau = V/Q; Turns (2012), p. 574.
+tau_H = [0.6, 1.2]
+# Pellegrinetti y Bentsman (1996); Lipták (2006), pp. 1581 y 1616.
+theta = [4.0, 60.0]
