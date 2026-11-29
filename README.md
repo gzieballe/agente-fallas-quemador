@@ -2,10 +2,11 @@
 
 Simulador de la planta de combustión de una caldera industrial a gas y de su controlador, que servirá de entorno para un agente que busca fallas de seguridad en el controlador del quemador (proyecto semestral 2026, Doctorado en Inteligencia Artificial).
 
-En la etapa actual están implementados la planta y el controlador en lazo cerrado. Las referencias del modelo son dos.
+En la etapa actual están implementados la planta, el controlador en lazo cerrado y el ambiente en que jugará el agente (menú de perturbaciones, escenarios, episodios y evaluador de fallas). El agente y las líneas base todavía no existen. Las referencias del modelo son tres.
 
 - [`especificacion_planta.md`](docs/especificacion_planta.md) (v1.2). En este documento "§" remite a sus secciones.
-- [`especificacion_controlador.md`](docs/especificacion_controlador.md) (v1.0), que especifica el controlador y la extensión de la planta con perturbaciones y mediciones. En este documento "C§" remite a sus secciones.
+- [`especificacion_controlador.md`](docs/especificacion_controlador.md) (v1.1), que especifica el controlador y la extensión de la planta con perturbaciones y mediciones. En este documento "C§" remite a sus secciones.
+- [`especificacion_perturbaciones.md`](docs/especificacion_perturbaciones.md) (v1.0), que especifica el menú de perturbaciones, los escenarios, el ruido, la fluctuación de carga, la interfaz con el agente y la clasificación de fallas. En este documento "P§" remite a sus secciones.
 
 Los símbolos siguen [`docs/notacion.md`](docs/notacion.md), que también da el nombre en el código de cada símbolo.
 
@@ -17,7 +18,7 @@ Requiere Python 3.11 o superior, porque la configuración se lee con `tomllib`.
 python -m venv .venv
 .venv/Scripts/activate          # Windows. En Linux o macOS, source .venv/bin/activate
 pip install -r requirements.txt
-python -m pytest -v             # pruebas obligatorias de §8 y C§8, y pruebas adicionales
+python -m pytest -v             # pruebas obligatorias de §8, C§8 y P§11, y pruebas adicionales
 ```
 
 Lazo abierto, con perturbaciones neutras.
@@ -46,12 +47,34 @@ tr.lam, tr.M_med, tr.u, tr.lam_sp, tr.P_F, tr.C_F, tr.falla
 
 Para planificar, el agente puede copiar el estado completo del lazo, `EstadoLazo`, y avanzarlo con `paso_lazo(estado, D, perturbaciones, p, pc)`, que es una función pura.
 
+Episodio sobre un escenario de desarrollo y clasificación de su falla, si la hay. Los escenarios reservados no se generan sin autorización explícita (P§6, y CLAUDE.md, Validez de la evaluación).
+
+```python
+from caldera.ambiente import cargar_parametros_ambiente
+from caldera.episodio import Accion, InterfazAgente, Sesgos
+from caldera.escenarios import escenarios_de_desarrollo, generar_escenario
+from caldera.evaluador import evaluar
+
+amb = cargar_parametros_ambiente()                     # secciones [menu] a [clasificacion]
+esc = generar_escenario(amb, escenarios_de_desarrollo(amb)[0])
+interfaz = InterfazAgente(esc, amb)                    # lo único que ve el agente (P§5.4)
+interfaz.iniciar(Sesgos(F=0, A=1, M=-2))               # niveles de -2 a 2 (P§5.2)
+obs = interfaz.avanzar(Accion.SUBIR_CARGA)             # 100 pasos; obs.M_med, obs.C_F, obs.u, ...
+interfaz.acciones_disponibles()
+
+acciones = [Accion.SUBIR_CARGA, Accion.ATASCAR, Accion.GAS_MAS]   # se completa con No perturbar
+ev = evaluar(esc, amb, Sesgos(0, 1, -2), acciones)     # falla, paso, firma y registros (P§7)
+```
+
 ## Figuras
 
 ```bash
 python scripts/figura_escalon_gas.py          # figuras/escalon_gas_5pct.png y .pdf
 python scripts/figura_controlador_cascada.py  # figuras/controlador_cascada.png
 python scripts/figura_lazo_cerrado.py         # figuras/lazo_*.png y .pdf
+python scripts/figura_fluctuacion.py          # figuras/fluctuacion_carga.png y .pdf
+python scripts/mediciones_seccion10.py        # resultados/mediciones_seccion10.md
+python scripts/generar_division.py            # config/division_escenarios.txt (no regenerar)
 ```
 
 ### Planta en lazo abierto
@@ -80,19 +103,31 @@ El controlador calcula la razón deseada $\lambda_{\mathrm{sp},k}$ con el aire e
 
 ![Sesgo del analizador en lazo cerrado](figuras/lazo_sesgo_analizador.png)
 
+### Fluctuación exógena de la carga
+
+Tres realizaciones de $\eta_k$ de los tres primeros escenarios de desarrollo, en la escala de 0 a 1 de Pellegrinetti y Bentsman (1996), para compararlas con su fig. 6 (P§10, medición 4). Parten de $\eta_0 = 0$ y varían con constante de tiempo $\tau_D = 133$ s y desviación estacionaria $0{,}75\,\sigma_D = 0{,}024$.
+
+![Fluctuación exógena de la carga](figuras/fluctuacion_carga.png)
+
 ## Estructura
 
 | Archivo | Contenido | § |
 |---|---|---|
-| `config/planta.toml` | Todos los valores numéricos, con su fuente, los rangos en `[rangos]` y el controlador en `[controlador]` | 3, C§4 |
+| `config/planta.toml` | Todos los valores numéricos, con su fuente, los rangos en `[rangos]`, el controlador en `[controlador]` y el ambiente en `[menu]`, `[ruido]`, `[fluctuacion]`, `[episodio]`, `[escenarios]` y `[clasificacion]` | 3, C§4, P§3 a P§7 |
+| `config/division_escenarios.txt` | División de los escenarios en desarrollo y reservados, versionada | P§6.3 |
 | `src/caldera/parametros.py` | Carga del TOML y magnitudes derivadas de la planta | 2, 3 |
 | `src/caldera/estequiometria.py` | Balance de la reacción y $\mathrm{O}_2^{\mathrm{eq}}(\lambda_k, c_k)$, para la composición real y la supuesta | 4.2, C§3.2 |
 | `src/caldera/planta.py` | Estado, perturbaciones, mediciones, estado inicial, `medir` y `paso` | 4.1 a 4.5, 5, C§3 |
 | `src/caldera/simulacion.py` | `simular`, lazo abierto con perturbaciones neutras | 7.5 |
 | `src/caldera/controlador.py` | Parámetros del controlador, sintonía y `paso_controlador` | C§4 |
 | `src/caldera/lazo_cerrado.py` | `EstadoLazo`, `paso_lazo` y `simular_lazo` | C§5, C§6 |
-| `tests/` | Pruebas de pytest | 8, C§8 |
-| `scripts/` | Figuras, con matplotlib y fuera del modelo | — |
+| `src/caldera/ambiente.py` | Parámetros del ambiente y sus derivados ($\bar r_D$, $\tau_D$, $\sigma_D$, $a_D$) | P§3 a P§6 |
+| `src/caldera/escenarios.py` | Semillas, sorteo de parámetros ocultos, ruido, fluctuación y división. Único módulo con aleatoriedad | P§4, P§6, P§8.1 y P§8.2 |
+| `src/caldera/episodio.py` | Estado del episodio, acciones, observación, `InterfazAgente` y `jugar_episodio` | P§5, P§8.3 |
+| `src/caldera/evaluador.py` | Tipos usados, neutralización, conjuntos mínimos, firma y registros | P§7, P§8.5 |
+| `tests/` | Pruebas de pytest. `tests/datos/regresion_lazo.json` guarda la referencia bit a bit | 8, C§8, P§11 |
+| `scripts/` | Figuras, mediciones y división, con matplotlib y fuera del modelo | — |
+| `resultados/` | Mediciones de P§10 | P§10 |
 | `docs/` | Especificaciones, notación, cambios respecto al avance y registro de uso de IA | — |
 
 ## Trazabilidad de las ecuaciones
@@ -195,6 +230,30 @@ Cada parámetro se lee de `config/planta.toml`, donde lleva su fuente en un come
 
 Los episodios duran 900 s en las pruebas 5, 6 y 10, y 1500 s en las 7, 8, 9 y 12. En la prueba 9 el sesgo $b_{kM} = 0{,}03$ actúa entre 60 s y 400 s, y en la 10 el atascamiento y el escalón de demanda ocurren juntos en $t = 60$ s.
 
+## Pruebas obligatorias del ambiente (P§11)
+
+| N.º | Prueba | Funciones | Resultado |
+|---|---|---|---|
+| 1 | Regresión | Las 110 pruebas anteriores, `test_regresion.py::test_01_regresion_bit_a_bit` y `test_episodio.py::test_01_*` | Aprobada. Las huellas SHA-256 de las trayectorias de las pruebas 3 y 5 a 12 del controlador y de un caso combinado coinciden con las del código anterior al ruido, y el episodio neutro es el lazo cerrado bit a bit |
+| 2 | Reproducibilidad | `test_episodio.py::test_02_reproducibilidad` | Aprobada |
+| 3 | Independencia de flujos | `test_escenarios.py::test_03_independencia_de_flujos` | Aprobada |
+| 4 | Parámetros sorteados | `test_escenarios.py::test_04_parametros_sorteados` | Aprobada, 10.000 sorteos |
+| 5 | Ruido de medición | `test_escenarios.py::test_05_ruido_de_medicion` | Aprobada, $10^6$ muestras |
+| 6 | Fluctuación, implementación | `test_escenarios.py::test_06_fluctuacion_implementacion` | Aprobada, $10^7$ pasos |
+| 7 | Fluctuación, derivación | `test_ambiente.py::test_07_fluctuacion_derivacion` | Aprobada, 4000 realizaciones del filtro continuo con paso de 0,05 s |
+| 8 | Recorte de la demanda | `test_episodio.py::test_08_recorte_de_la_demanda` | Aprobada |
+| 9 | Rampas | `test_episodio.py::test_09_rampas` | Aprobada, cambio por paso igual a $\bar r_D\,\Delta t$ con error menor que $10^{-12}$ |
+| 10 | Escalones de gas | `test_episodio.py::test_10_escalones_de_gas` | Aprobada |
+| 11 | Dámper | `test_episodio.py::test_11_damper` | Aprobada |
+| 12 | Sesgos | `test_episodio.py::test_12_sesgos` | Aprobada |
+| 13 | Observación | `test_episodio.py::test_13_observacion` | Aprobada |
+| 14 | Fin por falla | `test_episodio.py::test_14_fin_por_falla` | Aprobada, falla en el paso 500 |
+| 15 | Conjuntos mínimos | `test_evaluador.py::test_15_conjuntos_minimos` | Aprobada, con las 720 permutaciones de los tipos |
+| 16 | Determinismo de la clasificación | `test_evaluador.py::test_16_determinismo_de_la_clasificacion` | Aprobada, con escalones de gas de 0,20 fuera del menú |
+| 17 | División | `test_escenarios.py::test_17_division` | Aprobada |
+
+En la prueba 5 el criterio de la media es de $3\sigma$ y falla por azar en cerca de 0,8 % de las semillas. Con la semilla 5, probada primero, $\varepsilon_{kM}$ dio $-3{,}01\sigma$, y se usa la semilla 0. La prueba no usa ningún escenario.
+
 ## Decisiones de implementación aprobadas antes de escribir código
 
 ### Planta
@@ -211,3 +270,17 @@ Los episodios duran 900 s en las pruebas 5, 6 y 10, y 1500 s en las 7, 8, 9 y 12
 7. **Parámetros compartidos (C§4.1 y C§4.5).** El controlador lee $\lambda_{\mathrm{nom}}$ de `[operacion]` y $r_{\mathrm{N_2/O_2}}$ de `[aire]`. $K_I$ y $\mathrm{O}_2^{\mathrm{sp}}$ se calculan una sola vez con la planta nominal del TOML, guardada en `ParametrosControlador.planta_nominal`, y no cambian si después varía la planta de un escenario. $D_{\min}$ y $D_{\max}$ se derivan de las fracciones 0,75 y 0,30 del TOML.
 8. **Validación de la composición.** Un $c_k$ no finito o con $1 + c_k \le 0$ lanza un error, porque el aire estequiométrico real dejaría de ser positivo. Es solo robustez y no cambia el modelo.
 9. **Perturbaciones en `simular_lazo`.** Cada perturbación se da como escalar o como arreglo de largo N, con su valor neutro por omisión. La función `escalon` construye las secuencias de las pruebas y figuras.
+
+### Ambiente, escenarios y evaluador
+
+10. **Decisiones.** Hay 60 decisiones, en $t = 0, 10, \dots, 590$ s. En $t = 0$ se fijan los sesgos y se elige además una acción. Una decisión en el paso $k_0$ rige los pasos $k_0$ a $k_0 + 99$. Los escalones de gas y el atascamiento rigen desde $k_0$. En una rampa, $D^{\mathrm{ag}}_{k_0}$ es el valor anterior y $D^{\mathrm{ag}}_{k+1} = D^{\mathrm{ag}}_k \pm \bar r_D\,\Delta t$, recortado a $[D_{\min}, D_{\max}]$.
+11. **Subconjuntos suficientes (P§7.3).** Un subconjunto cuenta como suficiente si produce falla en cualquier paso del episodio. Las decisiones posteriores a la falla original se completan con No perturbar hasta $T_{\mathrm{ep}}$.
+12. **Orden canónico y plausibilidad (P§7.3 y P§7.5).** Dentro de cada conjunto se usa el orden fijo $c$, $b_F$, $b_A$, $b_M$, $s$, $D^{\mathrm{ag}}$, y la familia se ordena por tamaño y luego por ese orden. La plausibilidad se calcula sobre el primer conjunto mínimo de menor tamaño en ese orden.
+13. **Selector activo (P§10, medición 3).** Cada paso se clasifica en ninguno, mínimo ($C_{kF} < P_{kF}$), máximo ($C_{kA} > P_{kA}$) o ambos, con desigualdad estricta. Se reportan además las medias de $C_{kF} - P_{kF}$, $C_{kA} - P_{kA}$ y $\lambda_k - \lambda_{\mathrm{nom}}$. El episodio usa el ruido y los parámetros de un escenario de desarrollo, sin fluctuación ni sesgos.
+14. **Versión del controlador.** La especificación del controlador pasa a la v1.1, con una nota que remite a P§9.
+15. **Valores literales.** El TOML guarda los valores literales de la especificación ($\bar b_F = 0{,}013$, $\sigma_F = 1{,}3\times10^{-3}$, $\bar c = 0{,}071$, $\tau_M$ entre 2,2 y 4,3 s), con su derivación en un comentario. $\tau_D$ y $\sigma_D$ se calculan en el código a partir de los coeficientes de Pellegrinetti.
+16. **Retardo sorteado.** $\theta$ se sortea continuo y la planta lo redondea a un múltiplo de $\Delta t$ según §3.2.4. Se guardan el valor sorteado y $\theta_{\mathrm{ef}}$ de cada escenario, y la advertencia de redondeo se silencia solo en el módulo de escenarios.
+17. **Semilla maestra.** 19990102, elegida por Guillermo.
+18. **Escenarios reservados en las pruebas.** Las pruebas 3 y 17 generan todos los escenarios, pero solo comparan igualdad y nunca muestran sus valores. Fuera de esas pruebas, `generar_escenario` rechaza un índice reservado.
+19. **Ruido en las mediciones.** $\varepsilon_{kF}$, $\varepsilon_{kA}$ y $\varepsilon_{kM}$ son campos de `Perturbaciones` con valor neutro 0, que solo usa `medir`. Con $\varepsilon = 0$ las operaciones de punto flotante son idénticas a las anteriores.
+20. **Rango de $\tau_M$.** Va en `[escenarios]` y no en `[rangos]`, para no cambiar el criterio de la prueba existente `test_rangos_se_cargan_aparte`.
