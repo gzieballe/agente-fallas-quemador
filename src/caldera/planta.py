@@ -22,7 +22,7 @@ class EstadoPlanta:
     F: float                  # caudal real de gas, F_k
     A: float                  # caudal real de aire, A_k
     H: float                  # fracción de O2 en el hogar, H_k
-    M: float                  # fracción de O2 medida, M_k
+    M: float                  # respuesta del analizador, M_k (real, sin sesgo)
     cola: tuple[float, ...]   # últimos n valores de H: (H_{k-n}, ..., H_{k-1}), el más antiguo primero
 
 
@@ -36,7 +36,7 @@ class Consignas(NamedTuple):
 class SalidasPaso(NamedTuple):
     """Salidas del paso k (sección 4.1), más dos señales internas para diagnóstico y pruebas."""
 
-    M: float                    # M_k, fracción de O2 medida (lo que verá el controlador)
+    M: float                    # M_k, respuesta del analizador (el controlador recibe M_med)
     lam: float                  # lambda_k, razón de aire real
     falla: bool                 # falla_k = lambda_k < lambda_falla (sección 5.1)
     o2_eq: float                # O2_eq(lambda_k), entrada del bloque del hogar (agregado)

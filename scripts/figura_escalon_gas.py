@@ -90,9 +90,9 @@ def main() -> None:
                    arrowprops=dict(arrowstyle="-", color=GRIS, lw=0.8))
     ax[2].set_title("(c) Razón de aire", loc="left", fontsize=9, color=TINTA)
 
-    # (d) O2 en el hogar y medido
+    # (d) O2 en el hogar y respuesta del analizador
     ax[3].plot(t, 100 * tr.H, color=AZUL, label=r"En el hogar $H_k$")
-    ax[3].plot(t, 100 * tr.M, color=NARANJA, label=r"Medida $M_k$")
+    ax[3].plot(t, 100 * tr.M, color=NARANJA, label=r"Respuesta del analizador $M_k$")
     ax[3].set_ylabel(r"Fracción de O$_2$, base húmeda (%)")
     ax[3].set_xlabel(r"Tiempo $t_k$ (s)")
     ax[3].legend(loc="upper right")

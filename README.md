@@ -30,7 +30,7 @@ tr.t, tr.M, tr.lam, tr.falla                                   # trayectorias co
 python scripts/figura_escalon_gas.py      # genera figuras/escalon_gas_5pct.png y .pdf
 ```
 
-La figura muestra la respuesta en lazo abierto a un escalón de +5 % en la consigna de gas $C_{kF}$. La razón de aire $\lambda_k$ baja de 1,150 a 1,095 en cerca de 1 s, al ritmo de $\tau_F$. La fracción de $\mathrm{O_2}$ en el hogar $H_k$ sigue casi de inmediato, con $\tau_H$, y la medida $M_k$ empieza a moverse $\theta_{\mathrm{ef}} = 6$ s después y se asienta con $\tau_M$. El caudal de aire $A_k$ no cambia porque $C_{kA}$ es constante.
+La figura muestra la respuesta en lazo abierto a un escalón de +5 % en la consigna de gas $C_{kF}$. La razón de aire $\lambda_k$ baja de 1,150 a 1,095 en cerca de 1 s, al ritmo de $\tau_F$. La fracción de $\mathrm{O_2}$ en el hogar $H_k$ sigue casi de inmediato, con $\tau_H$, y la respuesta del analizador $M_k$ empieza a moverse $\theta_{\mathrm{ef}} = 6$ s después y se asienta con $\tau_M$. El caudal de aire $A_k$ no cambia porque $C_{kA}$ es constante.
 
 ![Escalón de +5 % en la consigna de gas](figuras/escalon_gas_5pct.png)
 

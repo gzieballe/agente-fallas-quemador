@@ -125,12 +125,12 @@ def test_08_falla_sobre_el_estado_real(params):
     k_star = next(k for k, s in enumerate(salidas) if s.lam < 1)
     assert not any(s.falla for s in salidas[:k_star])
     assert salidas[k_star].falla
-    assert salidas[k_star].M == e0.M  # la medición todavía no refleja el cambio
+    assert salidas[k_star].M == e0.M  # la respuesta del analizador todavía no refleja el cambio
     assert all(s.falla for s in salidas[k_star:])
 
 
 def test_falla_no_depende_de_la_medicion(params):
-    """Decisión 5.1: una medición M absurda no produce falla si lambda real >= 1."""
+    """Decisión 5.1: una respuesta del analizador M absurda no produce falla si lambda real >= 1."""
     e = dataclasses.replace(estado_inicial(params), M=0.0, H=0.0, cola=(0.0,) * params.n)
     _, salidas = correr(e, Consignas(params.F_nom, params.A_nom), params, 50)
     assert not any(s.falla for s in salidas)
