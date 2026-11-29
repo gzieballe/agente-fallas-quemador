@@ -1,4 +1,4 @@
-"""Lazo cerrado de planta y controlador (especificacion_controlador.md v1.0, sección 5).
+"""Lazo cerrado de planta y controlador (especificacion_controlador.md v1.1, sección 5).
 
 Orden de cálculo en cada paso k (sección 5.1)
 1. La planta entrega las mediciones a partir de su estado actual y de las perturbaciones del paso k.
@@ -92,6 +92,9 @@ class TrayectoriasLazo:
     b_A: np.ndarray
     b_M: np.ndarray
     atascado: np.ndarray
+    eps_F: np.ndarray               # ruido de medición, N
+    eps_A: np.ndarray
+    eps_M: np.ndarray
     F_med: np.ndarray               # mediciones, N
     A_med: np.ndarray
     M_med: np.ndarray
@@ -127,12 +130,15 @@ def simular_lazo(
     b_A=PERTURBACIONES_NEUTRAS.b_A,
     b_M=PERTURBACIONES_NEUTRAS.b_M,
     atascado=PERTURBACIONES_NEUTRAS.atascado,
+    eps_F=PERTURBACIONES_NEUTRAS.eps_F,
+    eps_A=PERTURBACIONES_NEUTRAS.eps_A,
+    eps_M=PERTURBACIONES_NEUTRAS.eps_M,
     estado: EstadoLazo | None = None,
 ) -> TrayectoriasLazo:
     """Simula el lazo cerrado con la secuencia de demanda `D` de largo N.
 
-    Cada perturbación puede ser un escalar, constante en todo el episodio, o un arreglo de
-    largo N. Por omisión vale su valor neutro. Si no se da `estado`, parte del estado inicial
+    Cada perturbación y cada ruido de medición puede ser un escalar, constante en todo el
+    episodio, o un arreglo de largo N. Por omisión vale su valor neutro. Si no se da `estado`, parte del estado inicial
     de la sección 5.2.
     """
     D = np.asarray(D, dtype=float)
@@ -145,6 +151,9 @@ def simular_lazo(
         "b_A": _secuencia(b_A, N, "b_A"),
         "b_M": _secuencia(b_M, N, "b_M"),
         "atascado": _secuencia(atascado, N, "atascado", dtype=bool),
+        "eps_F": _secuencia(eps_F, N, "eps_F"),
+        "eps_A": _secuencia(eps_A, N, "eps_A"),
+        "eps_M": _secuencia(eps_M, N, "eps_M"),
     }
     estado = estado_inicial_lazo(p, pc) if estado is None else estado
 
@@ -156,6 +165,7 @@ def simular_lazo(
         perturbaciones = Perturbaciones(
             c=float(pert["c"][k]), b_F=float(pert["b_F"][k]), b_A=float(pert["b_A"][k]),
             b_M=float(pert["b_M"][k]), atascado=bool(pert["atascado"][k]),
+            eps_F=float(pert["eps_F"][k]), eps_A=float(pert["eps_A"][k]), eps_M=float(pert["eps_M"][k]),
         )
         estado, s = paso_lazo(estado, float(D[k]), perturbaciones, p, pc)
         x[k + 1] = (estado.planta.F, estado.planta.A, estado.planta.H, estado.planta.M, estado.controlador.u)

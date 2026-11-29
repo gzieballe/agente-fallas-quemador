@@ -43,6 +43,10 @@ class Perturbaciones(NamedTuple):
     b_A: float = 0.0        # b_kA, sesgo relativo del medidor de caudal de aire
     b_M: float = 0.0        # b_kM, sesgo absoluto del analizador de O2
     atascado: bool = False  # s_k, dámper atascado
+    # Ruido de medición (especificación de perturbaciones, sección 4.2). Solo lo usa medir.
+    eps_F: float = 0.0      # epsilon_kF, ruido relativo del medidor de caudal de gas
+    eps_A: float = 0.0      # epsilon_kA, ruido relativo del medidor de caudal de aire
+    eps_M: float = 0.0      # epsilon_kM, ruido absoluto del analizador
 
 
 PERTURBACIONES_NEUTRAS = Perturbaciones()
@@ -61,9 +65,9 @@ class SalidasPaso(NamedTuple):
 class Mediciones(NamedTuple):
     """Lo que los instrumentos reportan al controlador en el paso k (sección 3.3 del controlador)."""
 
-    F_med: float  # caudal de gas medido, (1 + b_kF) F_k
-    A_med: float  # caudal de aire medido, (1 + b_kA) A_k
-    M_med: float  # fracción de O2 medida por el analizador, M_k + b_kM
+    F_med: float  # caudal de gas medido, (1 + b_kF + eps_kF) F_k
+    A_med: float  # caudal de aire medido, (1 + b_kA + eps_kA) A_k
+    M_med: float  # fracción de O2 medida por el analizador, M_k + b_kM + eps_kM
 
 
 def medir(estado: EstadoPlanta, perturbaciones: Perturbaciones, p: ParametrosPlanta) -> Mediciones:
@@ -71,9 +75,9 @@ def medir(estado: EstadoPlanta, perturbaciones: Perturbaciones, p: ParametrosPla
     de las consignas (sección 3.3 del controlador). Los medidores de caudal son instantáneos.
     `p` no se usa todavía, y se recibe por la firma del requisito 6.2."""
     return Mediciones(
-        F_med=(1 + perturbaciones.b_F) * estado.F,
-        A_med=(1 + perturbaciones.b_A) * estado.A,
-        M_med=estado.M + perturbaciones.b_M,
+        F_med=(1 + perturbaciones.b_F + perturbaciones.eps_F) * estado.F,
+        A_med=(1 + perturbaciones.b_A + perturbaciones.eps_A) * estado.A,
+        M_med=estado.M + perturbaciones.b_M + perturbaciones.eps_M,
     )
 
 
