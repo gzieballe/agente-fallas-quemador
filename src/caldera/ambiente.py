@@ -56,6 +56,8 @@ class ParametrosAmbiente:
     fraccion_desarrollo: float
     rangos: dict[str, tuple[float, float]] = field(compare=False)   # parámetros ocultos, sección 4.1
     log_uniformes: tuple[str, ...] = ()
+    # --- [clasificacion], sección 7.3 ---
+    metodo_clasificacion: str = "exhaustivo"
     # --- Planta nominal y controlador (dt, fracción de carga nominal, D_min y D_max) ---
     controlador: ParametrosControlador = field(default=None, repr=False)
 
@@ -90,6 +92,8 @@ class ParametrosAmbiente:
         for nombre, (bajo, alto) in self.rangos.items():
             if not 0 < bajo <= alto:
                 raise ValueError(f"Rango inválido para {nombre}: [{bajo}, {alto}].")
+        if self.metodo_clasificacion not in ("exhaustivo", "eliminacion"):
+            raise ValueError(f"Método de clasificación desconocido: {self.metodo_clasificacion}.")
         for nombre in self.log_uniformes:
             if nombre not in self.rangos:
                 raise ValueError(f"{nombre} figura como log-uniforme pero no tiene rango.")
@@ -171,6 +175,7 @@ def cargar_parametros_ambiente(
         semilla_maestra=int(s["semilla_maestra"]), N_esc=int(s["N_esc"]),
         fraccion_desarrollo=float(s["fraccion_desarrollo"]),
         rangos=rangos, log_uniformes=tuple(s["log_uniformes"]),
+        metodo_clasificacion=str(datos["clasificacion"]["metodo"]),
         controlador=controlador,
     )
 

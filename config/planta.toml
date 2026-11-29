@@ -146,3 +146,9 @@ fraccion_desarrollo = 0.70
 rango_tau_M = [2.2, 4.3]
 # Parámetros sorteados con distribución log-uniforme; los demás, uniforme (sección 4.1 y supuesto 13.10).
 log_uniformes = ["theta"]
+
+[clasificacion]
+# Método para hallar los conjuntos mínimos, sección 7.3: "exhaustivo" (todos los subconjuntos)
+# o "eliminacion" (eliminación de a un tipo en el orden fijo c, b_F, b_A, b_M, s, D_ag).
+# Provisorio: lo decide Guillermo con la medición 2 de la sección 10, antes de cualquier corrida.
+metodo = "exhaustivo"
