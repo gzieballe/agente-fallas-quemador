@@ -137,6 +137,14 @@ Las entradas se agrupan en tres tipos. Los **cambios** modifican algo declarado.
 | **Ahora** | La lentitud del dámper se representa con $\tau_A$, oculto y sorteado por escenario, no como acción del agente |
 | **Justificación** | Es una propiedad del equipo y no un evento. Especificado en `especificacion_perturbaciones.md` v1.0, sección 4.1 |
 
+### 2.11 Ruido y fluctuación por episodio
+
+| | |
+|---|---|
+| **Avance** | No distinguía entre escenario y episodio |
+| **Ahora** | Un escenario fija los parámetros ocultos de la planta. Las secuencias de ruido de medición y de fluctuación de carga dependen del escenario y del número de episodio, y son las mismas para el episodio $j$ de cualquier método. Un episodio queda identificado por su escenario y su número de episodio, y la clasificación de fallas vuelve a simular con el ruido y la fluctuación de ese episodio |
+| **Justificación** | Si el ruido se repitiera en todos los episodios de un escenario, repetir una secuencia de acciones daría datos idénticos, y la estimación de estado, que conserva su creencia entre episodios, contaría varias veces la misma información. Usar las mismas secuencias para el episodio $j$ de todos los métodos mantiene pareada la comparación. Decidido por Guillermo el 29 de noviembre de 2026, antes del congelamiento y sin búsquedas corridas. Especificado en `especificacion_perturbaciones.md` v1.2, sección 6.4 |
+
 ---
 
 ## 3. Pendientes
@@ -146,7 +154,7 @@ Las entradas se agrupan en tres tipos. Los **cambios** modifican algo declarado.
 | Estimación de estado | Cómo estima el agente el estado de la planta para inicializar su copia del simulador | Observación 2 de la profesora |
 | Valor del presupuesto | Si 1000 sigue siendo adecuado al contar las simulaciones internas, y en qué unidad (episodios o pasos simulados) | Precisión 2.1 |
 | Margen de seguridad | Definición y normalización de la heurística, que el avance nombró sin definir | Avance, sección Técnica |
-| Congelamiento | Contenido definido en la sección 6 de `especificacion_perturbaciones.md` v1.1 (menú, rangos, escenarios, división, definición de falla distinta y semillas). Falta la etiqueta de git, que autoriza Guillermo | Observación 3 de la profesora |
+| Congelamiento | Contenido definido en la sección 6 de `especificacion_perturbaciones.md` v1.2 (menú, rangos, escenarios, división, definición de falla distinta y semillas). Falta la etiqueta de git, que autoriza Guillermo | Observación 3 de la profesora |
 
 ---
 

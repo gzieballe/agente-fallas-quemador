@@ -1,8 +1,10 @@
 # Especificación de perturbaciones y escenarios
 
-Versión 1.1 · Guillermo Zieballe Jarpa · Proyecto semestral 2026, agente de búsqueda de fallas en un controlador de quemador
+Versión 1.2 · Guillermo Zieballe Jarpa · Proyecto semestral 2026, agente de búsqueda de fallas en un controlador de quemador
 
 > **Cambios en la versión 1.1.** La sección 3.1 precisa que, dentro de un episodio, el máximo alcanzable de $\lvert c_k \rvert$ es 0,05 por la separación de 120 s entre escalones, sin cambiar ningún valor, y el supuesto 12 lo declara. La sección 7.3 define la firma de una falla como el conjunto 1-mínimo obtenido por eliminación de a un tipo en orden fijo (Zeller y Hildebrandt, 2002), en lugar de la familia de todos los conjuntos mínimos. En consecuencia cambian la sección 7.5, que agrega el número de tipos usados, la prueba 15, el supuesto 13 y las entradas 2 y 4 de la sección 14. Lo demás no cambia.
+
+> **Cambios en la versión 1.2.** Las secuencias de ruido de medición y de fluctuación de carga dependen del escenario y del número de episodio, y son las mismas para el episodio $j$ de cualquier método (sección 6.4). Un episodio queda identificado por su escenario y su número de episodio, y la clasificación de fallas vuelve a simular con el ruido y la fluctuación de ese episodio (sección 7.3). En consecuencia cambian las definiciones de la sección 2, la sección 6.2, los requisitos 8.1, 8.2 y 8.5 y las pruebas 2 y 16. Los parámetros ocultos siguen dependiendo solo del escenario.
 
 Este documento especifica el entorno en el que actuará el agente. Define el menú de perturbaciones con sus rangos y fuentes, los parámetros ocultos de cada escenario, el ruido de medición, la fluctuación exógena de la carga, la interfaz entre el agente y el lazo cerrado, la generación de escenarios y la definición de falla distinta. Complementa a `docs/especificacion_planta.md` v1.2 y a `docs/especificacion_controlador.md` v1.0, que siguen vigentes salvo lo que modifica la sección 9. La notación sigue `docs/notacion.md`, y la sección 12 lista los símbolos nuevos.
 
@@ -27,8 +29,8 @@ Quedan fuera de esta etapa
 | Concepto | Definición |
 |---|---|
 | Ambiente | El sistema completo con sus reglas. Planta, controlador, instrumentos, menú de perturbaciones con sus límites, ruido y observación. Hay uno solo |
-| Escenario | Una instancia del ambiente. Fija los parámetros ocultos de la planta, la secuencia de ruido de medición y la secuencia de fluctuación de carga. Es todo lo que el agente no elige |
-| Episodio | Una corrida de duración $T_{\mathrm{ep}}$ sobre un escenario, con una secuencia de acciones |
+| Escenario | Una instancia del ambiente. Fija los parámetros ocultos de la planta y, para cada número de episodio, la secuencia de ruido de medición y la secuencia de fluctuación de carga. Es todo lo que el agente no elige |
+| Episodio | Una corrida de duración $T_{\mathrm{ep}}$ sobre un escenario, con una secuencia de acciones. Se identifica por su escenario y su número de episodio $j = 0, 1, 2, \dots$ |
 
 ---
 
@@ -208,9 +210,9 @@ El episodio termina en el primer paso con $\lambda_k < 1$ (falla) o al llegar a 
 ## 6. Escenarios y semillas
 
 1. Se generan $N_{\mathrm{esc}} = 50$ escenarios, 35 de desarrollo y 15 reservados. El número queda sujeto a la medición de costo de la sección 10. Si no fuera viable, Guillermo decide otro valor de al menos 30 antes de cualquier corrida.
-2. Una semilla maestra fija, guardada en el TOML, genera con `numpy.random.SeedSequence` una semilla por escenario. De cada una salen flujos independientes para los parámetros, el ruido de medición y la fluctuación de carga. Las semillas de los métodos de búsqueda se derivan de flujos aparte, de modo que cambiarlas no altera ningún escenario.
+2. Una semilla maestra fija, guardada en el TOML, genera con `numpy.random.SeedSequence` una semilla por escenario. De cada una sale un flujo para los parámetros y, para cada número de episodio, flujos independientes para el ruido de medición y la fluctuación de carga. Las semillas de los métodos de búsqueda se derivan de flujos aparte, de modo que cambiarlas no altera ningún escenario.
 3. La asignación a desarrollo o reservados se sortea con la semilla maestra y se guarda en un archivo de texto versionado. Ese archivo, el TOML y el código se congelan con una etiqueta de git que solo Guillermo autoriza.
-4. La secuencia de ruido y de fluctuación de un escenario es la misma en todos sus episodios. Una misma secuencia de acciones sobre un mismo escenario produce siempre la misma trayectoria.
+4. Las secuencias de ruido y de fluctuación dependen del escenario y del número de episodio. El episodio $j$ de un escenario tiene las mismas secuencias para cualquier método, y episodios con distinto número tienen secuencias distintas. Una misma secuencia de acciones sobre un mismo escenario y número de episodio produce siempre la misma trayectoria.
 
 ---
 
@@ -226,7 +228,7 @@ Un episodio usa un tipo si lo saca de su valor neutro en algún momento. Los tip
 
 ### 7.3 Conjunto 1-mínimo
 
-Para cada episodio con falla, el evaluador parte del conjunto $S$ de los tipos usados y lo reduce por eliminación de a un tipo, en el orden fijo $c$, $b_F$, $b_A$, $b_M$, $s$, $D^{\mathrm{ag}}$. Para cada tipo de $S$, en ese orden, vuelve a simular el mismo escenario con $S$ sin ese tipo, neutralizando los demás. Si hay falla, el tipo se elimina de $S$. Si no la hay, se conserva.
+Para cada episodio con falla, el evaluador parte del conjunto $S$ de los tipos usados y lo reduce por eliminación de a un tipo, en el orden fijo $c$, $b_F$, $b_A$, $b_M$, $s$, $D^{\mathrm{ag}}$. Para cada tipo de $S$, en ese orden, vuelve a simular el mismo episodio, con el escenario, el ruido y la fluctuación de su número de episodio, con $S$ sin ese tipo, neutralizando los demás. Si hay falla, el tipo se elimina de $S$. Si no la hay, se conserva.
 
 El resultado es un conjunto 1-mínimo, en el sentido de Zeller y Hildebrandt (2002). Con él hay falla, y al quitarle cualquier tipo deja de haberla. La firma de la falla es ese conjunto 1-mínimo. Cuando una falla tiene varias causas suficientes, el resultado puede depender del orden (supuesto 13).
 
@@ -250,11 +252,11 @@ La clasificación la hace el evaluador, igual para todos los métodos. Sus simul
 
 ## 8. Requisitos de implementación
 
-1. Las funciones de la planta y del controlador siguen siendo puras. El ruido $\varepsilon$ y la fluctuación $\eta$ entran como datos, generados fuera con las semillas del escenario. Ninguna función de la planta, del controlador ni del lazo genera números aleatorios.
-2. Toda la aleatoriedad vive en un módulo de escenarios, que construye a partir de la semilla los parámetros de la planta y las secuencias completas de ruido y fluctuación del episodio.
+1. Las funciones de la planta y del controlador siguen siendo puras. El ruido $\varepsilon$ y la fluctuación $\eta$ entran como datos, generados fuera con las semillas del escenario y del episodio. Ninguna función de la planta, del controlador ni del lazo genera números aleatorios.
+2. Toda la aleatoriedad vive en un módulo de escenarios, que construye a partir de las semillas los parámetros de la planta del escenario y las secuencias completas de ruido y fluctuación de cada número de episodio.
 3. El estado del episodio (lazo cerrado más el estado del menú, como el tiempo desde el último escalón de gas y si el dámper ya se atascó) es inmutable y copiable.
 4. Los rangos, las fuentes, la semilla maestra, $T_{\mathrm{ep}}$, $\Delta t_{\mathrm{d}}$, los niveles de los sesgos y los coeficientes de Pellegrinetti van en el TOML, en secciones nuevas, cada valor con su fuente en un comentario.
-5. Una función de evaluación recibe un escenario y una secuencia de acciones, y devuelve si hubo falla, el paso y la firma con sus registros.
+5. Una función de evaluación recibe un escenario, un número de episodio y una secuencia de acciones, y devuelve si hubo falla, el paso y la firma con sus registros.
 6. Con ruido nulo, fluctuación nula y perturbaciones neutras, el lazo cerrado debe reproducir bit a bit los resultados actuales.
 
 ---
@@ -286,7 +288,7 @@ Estas mediciones se hacen con escenarios de desarrollo y se reportan a Guillermo
 | N.º | Prueba | Criterio |
 |---|---|---|
 | 1 | Regresión | Con ruido, fluctuación y perturbaciones neutras, las 110 pruebas actuales pasan sin cambios en sus criterios y las trayectorias coinciden bit a bit |
-| 2 | Reproducibilidad | Dos episodios con el mismo escenario y las mismas acciones dan trayectorias idénticas |
+| 2 | Reproducibilidad | Dos episodios con el mismo escenario, el mismo número de episodio y las mismas acciones dan trayectorias idénticas. Episodios con distinto número de episodio tienen secuencias de ruido y fluctuación distintas, y las del episodio $j$ no dependen de la semilla de ningún método |
 | 3 | Independencia de flujos | Cambiar la semilla de un método de búsqueda no cambia ningún parámetro, ruido ni fluctuación de ningún escenario |
 | 4 | Parámetros sorteados | En 10.000 sorteos, todos los valores caen en sus rangos. La media de $\log\theta$ coincide con la de una log-uniforme con error relativo menor que 2 %, y las medias de los $\tau$ uniformes con error menor que 2 % |
 | 5 | Ruido de medición | En $10^6$ muestras, media con valor absoluto menor que $3\sigma/\sqrt{N}$ y desviación estándar con error relativo menor que 1 % |
@@ -300,7 +302,7 @@ Estas mediciones se hacen con escenarios de desarrollo y se reportan a Guillermo
 | 13 | Observación | El agente no recibe ninguna magnitud real de la tabla 5.4 ni los parámetros del escenario |
 | 14 | Fin por falla | Con $c$ forzado a 0,20 por fuera del menú, el episodio termina en el paso de la falla |
 | 15 | Conjunto 1-mínimo | Con un simulador de prueba en que la falla ocurre si y solo si $\{c, b_M\} \subseteq S$ o $\{b_A, s\} \subseteq S$, y con los seis tipos usados, la firma es $\{b_A, s\}$ con cualquier orden en que se entreguen los tipos, porque la eliminación sigue siempre el orden fijo de la sección 7.3 |
-| 16 | Determinismo de la clasificación | Reproducir el episodio con todos los tipos usados vuelve a dar falla en el mismo paso |
+| 16 | Determinismo de la clasificación | Reproducir el episodio, con su escenario, su número de episodio y todos los tipos usados, vuelve a dar falla en el mismo paso, también para un número de episodio distinto de cero |
 | 17 | División | 50 escenarios, 35 de desarrollo y 15 reservados, sin repetidos, reproducibles con la semilla maestra |
 
 ---
