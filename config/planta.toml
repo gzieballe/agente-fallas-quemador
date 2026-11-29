@@ -1,6 +1,6 @@
-# Parámetros de la planta y del controlador (simulador de caldera).
-# Referencias: especificacion_planta.md v1.2, sección 3, y especificacion_controlador.md v1.0,
-# sección 4. Este archivo es la única fuente de valores numéricos del modelo (regla 3.2.1).
+# Parámetros de la planta, del controlador y del ambiente (simulador de caldera).
+# Referencias: especificacion_planta.md v1.2, sección 3, especificacion_controlador.md v1.1,
+# sección 4, y especificacion_perturbaciones.md v1.0 (secciones [menu] en adelante). Este archivo es la única fuente de valores numéricos del modelo (regla 3.2.1).
 # Cada valor lleva su fuente copiada de la columna "Fuente" de la tabla 3.1 (regla 3.2.2)
 # o de la sección 4 de la especificación del controlador.
 # Las magnitudes derivadas (R_st, A_nom, a_X, n, K_I, O2_sp, ...) no se guardan aquí: las calculan
@@ -63,8 +63,8 @@ fraccion_carga_nominal = 0.75
 # Lipták (2006), p. 1575 (sección 4.1).
 fraccion_carga_minima = 0.30
 
-# Rangos para generar escenarios en etapas posteriores (regla 3.2.3).
-# En esta etapa no se usan. Formato: [mínimo, máximo].
+# Rangos de los parámetros ocultos de los escenarios (regla 3.2.3; especificacion_perturbaciones.md
+# v1.0, sección 4.1). El de tau_M está en [escenarios]. Formato: [mínimo, máximo].
 [rangos]
 # Emerson (2019), Control Valve Handbook, Fig. 2.4; EnTech (1998).
 tau_F = [0.3, 2.0]
@@ -74,3 +74,75 @@ tau_A = [3.0, 10.0]
 tau_H = [0.6, 1.2]
 # Pellegrinetti y Bentsman (1996); Lipták (2006), pp. 1581 y 1616.
 theta = [4.0, 60.0]
+
+# ======================================================================================
+# Ambiente: especificacion_perturbaciones.md v1.0. Cada valor con su fuente (requisito 8.4).
+# Los valores son los literales de la especificación; la derivación va en el comentario.
+# Las magnitudes derivadas (r_D_max, tau_D, sigma_D, a_D, niveles en unidades) las calcula
+# src/caldera/ambiente.py.
+# ======================================================================================
+
+[menu]
+# Composición del gas, sección 3.1. PCS entre 8.850 y 10.200 kcal/m3 (NCh 2264/2014; CNE, 2026,
+# cuadro 7, p. 30); aire necesario proporcional a la energía (Huggett, 1980, conclusión 2).
+# Derivación: (10200 - 8850) / (10200 + 8850) = 0,0709, en la especificación 0,071.
+c_max = 0.071
+# Escalón de composición: cambio instantáneo tolerado de hasta 0,5 MJ/m3 (CEN, 2020, anexo A, p. 35).
+paso_c = 0.01
+# Separación mínima entre escalones [s]: 0,01 cada 120 s es 0,5 %/min (CEN, 2020, anexo A, p. 35).
+separacion_escalones_c = 120.0
+# Sesgo del analizador, sección 3.2. Deriva de un mes, ±2 % de 10 % = ±0,20 puntos, más
+# linealidad, ±1 % de 10 % = ±0,10 puntos (Yokogawa GS 11M12A01-01E, p. 5), con rango de
+# 0 a 10 % (Rosemount 6888, 00813-0100-4890, p. 12, tabla 5). Derivación: 0,0020 + 0,0010.
+b_M_max = 0.0030
+# Sesgo del medidor de aire, sección 3.3: Pitot promediador calibrado en el lugar, cerca de 2 %
+# (Sabin, 2016; Rosemount 00840-0400-4809 rev. AA).
+b_A_max = 0.020
+# Sesgo del medidor de gas, sección 3.3: ±1 % del fondo de escala (Sierra 620S-BT, p. 2), como
+# porcentaje de la lectura en el punto nominal. Derivación: 0,01 / 0,75 = 0,0133, en la
+# especificación 0,013.
+b_F_max = 0.013
+# Niveles de los sesgos como fracción de su máximo, sección 5.2: decisión de diseño (supuesto 13.10).
+niveles_sesgo = [-1.0, -0.5, 0.0, 0.5, 1.0]
+# Pendiente máxima de la carga, fracción de la capacidad por minuto, sección 3.5: control
+# diseñado para cambios de 10 a 35 % por minuto (Lipták, 2006, p. 1574).
+pendiente_carga = 0.35
+
+[ruido]
+# Ruido de medición, sección 4.2. Repetibilidad de las fichas interpretada como ±2 sigma.
+# Analizador, fracción molar: ±0,5 % del máximo del rango de 10 % (Yokogawa, p. 5).
+# Derivación: 0,005 * 0,10 / 2.
+sigma_M = 2.5e-4
+# Aire, relativo: repetibilidad ±0,1 % (Rosemount 00813-0100-4485 rev. JG, p. 162). Derivación: 0,001 / 2.
+sigma_A = 5.0e-4
+# Gas, relativo: ±0,2 % del fondo de escala (Sierra 620S-BT, p. 2), en el punto nominal.
+# Derivación: 0,002 / 0,75 / 2 = 1,33e-3, en la especificación 1,3e-3.
+sigma_F = 1.3e-3
+
+[fluctuacion]
+# Fluctuación exógena de la carga, sección 4.3. Modelo de perturbación de carga de
+# Pellegrinetti y Bentsman (1996, p. 63), n5 = (0,003 s + 0,003) / (s + 0,0075) w5 + wd.
+# Se conserva el término de primer orden; tau_D y sigma_D se calculan en ambiente.py.
+coef_s = 0.003
+coef_0 = 0.003
+polo = 0.0075
+
+[episodio]
+# Sección 5.1: decisiones de diseño (supuesto 13.10).
+# Duración del episodio [s].
+T_ep = 600.0
+# Intervalo de decisión [s].
+dt_decision = 10.0
+
+[escenarios]
+# Sección 6. Semilla maestra: decisión de diseño de Guillermo (supuesto 13.10).
+semilla_maestra = 19990102
+# Número de escenarios, sujeto a la medición de costo de la sección 10.
+N_esc = 50
+# Fracción de desarrollo: CLAUDE.md, Validez de la evaluación, regla 2 (70 % y 30 %).
+fraccion_desarrollo = 0.70
+# Rango de tau_M [s], sección 4.1: T90 de 5 s (Yokogawa, p. 5) a 10 s (ABB AZ20, p. 20), con
+# tau = T90 / ln 10. Derivación: 2,17 y 4,34, en la especificación 2,2 y 4,3.
+rango_tau_M = [2.2, 4.3]
+# Parámetros sorteados con distribución log-uniforme; los demás, uniforme (sección 4.1 y supuesto 13.10).
+log_uniformes = ["theta"]
