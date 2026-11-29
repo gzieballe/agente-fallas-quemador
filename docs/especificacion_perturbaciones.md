@@ -222,11 +222,11 @@ Hay falla en un episodio si $\lambda_k < 1$ en al menos un paso, evaluado sobre 
 
 Un episodio usa un tipo si lo saca de su valor neutro en algún momento. Los tipos son seis, $c$, $b_F$, $b_A$, $b_M$, $s$ y $D^{\mathrm{ag}}$. Neutralizar un tipo significa no aplicar ningún escalón de gas, dejar el sesgo en cero, no atascar el dámper o mantener $D^{\mathrm{ag}} = 1$, respectivamente, manteniendo todo lo demás igual, incluidos los instantes de las otras acciones y las semillas del escenario.
 
-### 7.3 Conjuntos mínimos
+### 7.3 Conjunto 1-mínimo
 
-Para cada episodio con falla, el evaluador vuelve a simular el mismo escenario con todos los subconjuntos no vacíos de los tipos usados, neutralizando los demás. Un subconjunto $S$ es mínimo si con él hay falla y con ningún subconjunto propio de $S$ la hay. La firma de la falla es la familia de todos sus conjuntos mínimos, ordenada de forma canónica.
+Para cada episodio con falla, el evaluador parte del conjunto $S$ de los tipos usados y lo reduce por eliminación de a un tipo, en el orden fijo $c$, $b_F$, $b_A$, $b_M$, $s$, $D^{\mathrm{ag}}$. Para cada tipo de $S$, en ese orden, vuelve a simular el mismo escenario con $S$ sin ese tipo, neutralizando los demás. Si hay falla, el tipo se elimina de $S$. Si no la hay, se conserva.
 
-Si la medición de costo de la sección 10 muestra que la búsqueda exhaustiva no es viable, se usa en su lugar la eliminación de a un tipo en el orden fijo $c$, $b_F$, $b_A$, $b_M$, $s$, $D^{\mathrm{ag}}$, que produce un solo conjunto mínimo. La decisión la toma Guillermo antes de cualquier corrida, y la dependencia del orden se declara como limitación.
+El resultado es un conjunto 1-mínimo, en el sentido de Zeller y Hildebrandt (2002). Con él hay falla, y al quitarle cualquier tipo deja de haberla. La firma de la falla es ese conjunto 1-mínimo. Cuando una falla tiene varias causas suficientes, el resultado puede depender del orden (supuesto 13).
 
 ### 7.4 Falla distinta
 
@@ -236,9 +236,10 @@ Dos fallas de un mismo escenario son distintas si sus firmas son distintas. Solo
 
 | Registro | Definición |
 |---|---|
-| Firma | Familia de conjuntos mínimos |
-| Plausibilidad | Para el conjunto mínimo de menor tamaño, su número de tipos y el valor de $\lvert b \rvert / \bar{b}$ de cada sesgo que contenga |
-| Tiempo entre atascamiento y falla | Si $s$ pertenece a algún conjunto mínimo, $t_{\mathrm{falla}} - t_{\mathrm{atasco}}$ |
+| Firma | Conjunto 1-mínimo de la sección 7.3 |
+| Plausibilidad | Para el conjunto 1-mínimo, su número de tipos y el valor de $\lvert b \rvert / \bar{b}$ de cada sesgo que contenga |
+| Tipos usados | Número de tipos de perturbación usados en el episodio (sección 7.2) |
+| Tiempo entre atascamiento y falla | Si $s$ pertenece al conjunto 1-mínimo, $t_{\mathrm{falla}} - t_{\mathrm{atasco}}$ |
 | Paso de la falla | Primer $k$ con $\lambda_k < 1$ |
 
 La clasificación la hace el evaluador, igual para todos los métodos. Sus simulaciones no se descuentan del presupuesto de búsqueda.
@@ -296,7 +297,7 @@ Estas mediciones se hacen con escenarios de desarrollo y se reportan a Guillermo
 | 12 | Sesgos | Los tres sesgos toman solo sus cinco niveles y no cambian durante el episodio |
 | 13 | Observación | El agente no recibe ninguna magnitud real de la tabla 5.4 ni los parámetros del escenario |
 | 14 | Fin por falla | Con $c$ forzado a 0,20 por fuera del menú, el episodio termina en el paso de la falla |
-| 15 | Conjuntos mínimos | Con un simulador de prueba en que la falla ocurre si y solo si $\{c, b_M\} \subseteq S$ o $\{b_A, s\} \subseteq S$, la firma es $\{\{c, b_M\}, \{b_A, s\}\}$ con cualquier orden de los tipos |
+| 15 | Conjunto 1-mínimo | Con un simulador de prueba en que la falla ocurre si y solo si $\{c, b_M\} \subseteq S$ o $\{b_A, s\} \subseteq S$, y con los seis tipos usados, la firma es $\{b_A, s\}$ con cualquier orden en que se entreguen los tipos, porque la eliminación sigue siempre el orden fijo de la sección 7.3 |
 | 16 | Determinismo de la clasificación | Reproducir el episodio con todos los tipos usados vuelve a dar falla en el mismo paso |
 | 17 | División | 50 escenarios, 35 de desarrollo y 15 reservados, sin repetidos, reproducibles con la semilla maestra |
 
@@ -338,15 +339,16 @@ Estas mediciones se hacen con escenarios de desarrollo y se reportan a Guillermo
 10. $T_{\mathrm{ep}}$, $\Delta t_{\mathrm{d}}$, los cinco niveles de los sesgos, la distribución log-uniforme de $\theta$ y la semilla maestra son decisiones de diseño, fijadas antes de cualquier resultado.
 11. La plausibilidad reemplaza a la log-probabilidad del avance, porque no hay datos para asignar probabilidades a las perturbaciones.
 12. Dentro de un episodio, el máximo alcanzable de $\lvert c_k \rvert$ es 0,05, menor que $\bar{c} = 0{,}071$, por la separación mínima de 120 s entre escalones de gas. Un episodio no recorre todo el rango de poder calorífico de la norma.
+13. La firma es el conjunto 1-mínimo obtenido por eliminación de a un tipo en un orden fijo. Cuando una falla tiene varias causas suficientes, por ejemplo $\{c, b_M\}$ y $\{b_A, s\}$, el resultado depende del orden y se informa solo una de ellas.
 
 ---
 
 ## 14. Entradas para `docs/cambios_respecto_al_avance.md`
 
 1. **Cambio, escalones de carga.** El avance incluía escalones de carga en el menú. Se reemplazan por rampas con pendiente máxima de 35 % de la capacidad por minuto, porque el control de una caldera se diseña para cambios de carga de hasta 10 a 35 % por minuto (Lipták, 2006, p. 1574).
-2. **Cambio, plausibilidad.** El avance definía como métrica secundaria la log-probabilidad media de las secuencias que causan cada falla. Se reemplaza por el número de tipos del conjunto mínimo y el tamaño relativo de sus sesgos, porque no hay datos para asignar probabilidades a las perturbaciones. Por ejemplo, ninguna fuente da frecuencias de atascamiento de dámperes.
+2. **Cambio, plausibilidad.** El avance definía como métrica secundaria la log-probabilidad media de las secuencias que causan cada falla. Se reemplaza por el número de tipos del conjunto 1-mínimo y el tamaño relativo de sus sesgos, porque no hay datos para asignar probabilidades a las perturbaciones. Por ejemplo, ninguna fuente da frecuencias de atascamiento de dámperes.
 3. **Precisión, sensores.** El avance listaba $\mathrm{O_2}$, caudales y carga. Se agregan las señales internas del controlador, como en una prueba de caja gris (Corso et al., 2021), sin dar acceso a ninguna magnitud real de la planta ni a los parámetros del escenario.
-4. **Precisión, falla distinta.** El avance hablaba de la perturbación dominante. Se define como la familia de conjuntos mínimos de tipos de perturbación necesarios para la falla, siguiendo la idea de Zeller y Hildebrandt (2002), porque una falla puede necesitar varias perturbaciones a la vez.
+4. **Precisión, falla distinta.** El avance hablaba de la perturbación dominante. Se define como el conjunto 1-mínimo de tipos de perturbación necesarios para la falla, obtenido por eliminación de a un tipo en un orden fijo, siguiendo a Zeller y Hildebrandt (2002), porque una falla puede necesitar varias perturbaciones a la vez.
 5. **Precisión, número de escenarios.** El avance decía al menos 30. Se usan 50, con 35 de desarrollo y 15 reservados, para dar más potencia a la prueba pareada, decidido antes de cualquier resultado.
 6. **Precisión, ruido y fluctuaciones de carga.** El ruido de medición se fija con la repetibilidad de las fichas de los instrumentos. Las fluctuaciones de carga no controladas por el agente se implementan con el modelo identificado por Pellegrinetti y Bentsman (1996) con datos de planta.
 7. **Precisión, retardo del dámper.** La lentitud del dámper se representa con $\tau_A$, oculto y sorteado por escenario, no como acción del agente.
