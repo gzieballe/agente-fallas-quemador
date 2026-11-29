@@ -36,7 +36,7 @@ Quedan fuera de esta etapa
 
 $$-\bar{c} \le c_k \le \bar{c}, \qquad \bar{c} = 0{,}071$$
 
-Cambia solo por escalones de $\pm 0{,}01$, aplicados en un instante de decisión, con al menos 120 s entre dos escalones consecutivos. Así cada escalón respeta la tolerancia instantánea y el promedio no supera 0,5 % por minuto. Como los escalones son de 0,01, el valor máximo alcanzable es 0,07.
+Cambia solo por escalones de $\pm 0{,}01$, aplicados en un instante de decisión, con al menos 120 s entre dos escalones consecutivos. Así cada escalón respeta la tolerancia instantánea y el promedio no supera 0,5 % por minuto. Como los escalones son de 0,01, la cota $\bar{c}$ permitiría llegar a 0,07. Dentro de un episodio de 600 s, sin embargo, la separación de 120 s admite a lo más cinco escalones, en $t$ = 0, 120, 240, 360 y 480 s, de modo que el máximo alcanzable de $\lvert c_k \rvert$ es 0,05 (supuesto 12).
 
 | Elemento | Fuente |
 |---|---|
@@ -337,6 +337,7 @@ Estas mediciones se hacen con escenarios de desarrollo y se reportan a Guillermo
 9. De la perturbación de carga de Pellegrinetti se usa solo la parte de primer orden. $w_5$ se interpreta como ruido blanco de intensidad unitaria en tiempo continuo. $x_4$ se toma proporcional a la demanda de fuego y sin correlación con el combustible. La planta Abbott se toma como representativa.
 10. $T_{\mathrm{ep}}$, $\Delta t_{\mathrm{d}}$, los cinco niveles de los sesgos, la distribución log-uniforme de $\theta$ y la semilla maestra son decisiones de diseño, fijadas antes de cualquier resultado.
 11. La plausibilidad reemplaza a la log-probabilidad del avance, porque no hay datos para asignar probabilidades a las perturbaciones.
+12. Dentro de un episodio, el máximo alcanzable de $\lvert c_k \rvert$ es 0,05, menor que $\bar{c} = 0{,}071$, por la separación mínima de 120 s entre escalones de gas. Un episodio no recorre todo el rango de poder calorífico de la norma.
 
 ---
 
