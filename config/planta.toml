@@ -152,3 +152,15 @@ log_uniformes = ["theta"]
 # fijo c, b_F, b_A, b_M, s, D_ag (Zeller y Hildebrandt, 2002). Decisión de Guillermo del
 # 29 de noviembre de 2026, antes del congelamiento. Es el único valor válido.
 metodo = "eliminacion"
+
+[estimacion]
+# Estimación de estado: especificacion_estimacion.md v1.0, sección 4.1 (requisito 7.4).
+# Número de puntos de la grilla de cada parámetro. Los rangos son los de [rangos] y el de tau_M
+# de [escenarios]. Valores iniciales de la especificación; si la medición de la sección 8 muestra
+# que no alcanzan, Guillermo decide otros.
+puntos_tau_F = 30
+puntos_tau_A = 30
+# Espaciados logarítmicamente y redondeados a pasos enteros de dt, sin repetidos.
+puntos_theta = 25
+puntos_tau_H = 5
+puntos_tau_M = 8
