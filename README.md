@@ -6,7 +6,7 @@ En la etapa actual están implementados la planta, el controlador en lazo cerrad
 
 - [`especificacion_planta.md`](docs/especificacion_planta.md) (v1.2). En este documento "§" remite a sus secciones.
 - [`especificacion_controlador.md`](docs/especificacion_controlador.md) (v1.1), que especifica el controlador y la extensión de la planta con perturbaciones y mediciones. En este documento "C§" remite a sus secciones.
-- [`especificacion_perturbaciones.md`](docs/especificacion_perturbaciones.md) (v1.1), que especifica el menú de perturbaciones, los escenarios, el ruido, la fluctuación de carga, la interfaz con el agente y la clasificación de fallas. En este documento "P§" remite a sus secciones.
+- [`especificacion_perturbaciones.md`](docs/especificacion_perturbaciones.md) (v1.2), que especifica el menú de perturbaciones, los escenarios, el ruido, la fluctuación de carga, la interfaz con el agente y la clasificación de fallas. En este documento "P§" remite a sus secciones.
 
 Los símbolos siguen [`docs/notacion.md`](docs/notacion.md), que también da el nombre en el código de cada símbolo.
 
@@ -56,7 +56,7 @@ from caldera.escenarios import escenarios_de_desarrollo, generar_escenario
 from caldera.evaluador import evaluar
 
 amb = cargar_parametros_ambiente()                     # secciones [menu] a [clasificacion]
-esc = generar_escenario(amb, escenarios_de_desarrollo(amb)[0])
+esc = generar_escenario(amb, escenarios_de_desarrollo(amb)[0], episodio=0)   # escenario i, episodio j
 interfaz = InterfazAgente(esc, amb)                    # lo único que ve el agente (P§5.4)
 interfaz.iniciar(Sesgos(F=0, A=1, M=-2))               # niveles de -2 a 2 (P§5.2)
 obs = interfaz.avanzar(Accion.SUBIR_CARGA)             # 100 pasos; obs.M_med, obs.C_F, obs.u, ...
@@ -105,7 +105,7 @@ El controlador calcula la razón deseada $\lambda_{\mathrm{sp},k}$ con el aire e
 
 ### Fluctuación exógena de la carga
 
-Tres realizaciones de $\eta_k$ de los tres primeros escenarios de desarrollo, en la escala de 0 a 1 de Pellegrinetti y Bentsman (1996) (P§10, medición 4). Parten de $\eta_0 = 0$ y varían con constante de tiempo $\tau_D = 133$ s y desviación estacionaria $0{,}75\,\sigma_D = 0{,}024$.
+Tres realizaciones de $\eta_k$, del episodio 0 de los tres primeros escenarios de desarrollo, en la escala de 0 a 1 de Pellegrinetti y Bentsman (1996) (P§10, medición 4). Parten de $\eta_0 = 0$ y varían con constante de tiempo $\tau_D = 133$ s y desviación estacionaria $0{,}75\,\sigma_D = 0{,}024$.
 
 La comparación con la fig. 6 de Pellegrinetti y Bentsman (1996) no es informativa, porque esa figura muestra las entradas PRBS aplicadas durante la identificación y no fluctuaciones naturales de la carga. La implementación de $\eta_k$ queda verificada por las pruebas 6 y 7 de P§11, y su magnitud depende del supuesto 9 de P§13.
 
@@ -237,7 +237,7 @@ Los episodios duran 900 s en las pruebas 5, 6 y 10, y 1500 s en las 7, 8, 9 y 12
 | N.º | Prueba | Funciones | Resultado |
 |---|---|---|---|
 | 1 | Regresión | Las 110 pruebas anteriores, `test_regresion.py::test_01_regresion_bit_a_bit` y `test_episodio.py::test_01_*` | Aprobada. Las huellas SHA-256 de las trayectorias de las pruebas 3 y 5 a 12 del controlador y de un caso combinado coinciden con las del código anterior al ruido, y el episodio neutro es el lazo cerrado bit a bit |
-| 2 | Reproducibilidad | `test_episodio.py::test_02_reproducibilidad` | Aprobada |
+| 2 | Reproducibilidad | `test_episodio.py::test_02_*` y `test_escenarios.py::test_02_secuencias_por_episodio` | Aprobada. Mismo escenario, número de episodio y acciones dan la misma trayectoria, y otro número de episodio da otras secuencias |
 | 3 | Independencia de flujos | `test_escenarios.py::test_03_independencia_de_flujos` | Aprobada |
 | 4 | Parámetros sorteados | `test_escenarios.py::test_04_parametros_sorteados` | Aprobada, 10.000 sorteos |
 | 5 | Ruido de medición | `test_escenarios.py::test_05_ruido_de_medicion` | Aprobada, $10^6$ muestras, media dentro de $4\sigma/\sqrt{N}$ |
@@ -251,7 +251,7 @@ Los episodios duran 900 s en las pruebas 5, 6 y 10, y 1500 s en las 7, 8, 9 y 12
 | 13 | Observación | `test_episodio.py::test_13_observacion` | Aprobada |
 | 14 | Fin por falla | `test_episodio.py::test_14_fin_por_falla` | Aprobada, falla en el paso 500 |
 | 15 | Conjunto 1-mínimo | `test_evaluador.py::test_15_conjunto_uno_minimo` | Aprobada, firma $\{b_A, s\}$ con las 720 permutaciones de los tipos |
-| 16 | Determinismo de la clasificación | `test_evaluador.py::test_16_determinismo_de_la_clasificacion` | Aprobada, con escalones de gas de 0,20 fuera del menú, y 8 simulaciones del evaluador con 5 tipos usados |
+| 16 | Determinismo de la clasificación | `test_evaluador.py::test_16_*` | Aprobada, con escalones de gas de 0,20 fuera del menú, también en los episodios 0 y 3 de un escenario de desarrollo, y 8 simulaciones del evaluador con 5 tipos usados |
 | 17 | División | `test_escenarios.py::test_17_division` | Aprobada |
 
 En la prueba 5, por decisión de Guillermo, el criterio de la media se amplió de $3\sigma/\sqrt{N}$ a $4\sigma/\sqrt{N}$, con la semilla 5. Con $3\sigma$ la prueba fallaba por azar en cerca de 0,8 % de las semillas, y con la semilla 5 $\varepsilon_{kM}$ dio $-3{,}01\sigma$. La prueba no usa ningún escenario.
@@ -287,3 +287,4 @@ En la prueba 5, por decisión de Guillermo, el criterio de la media se amplió d
 19. **Ruido en las mediciones.** $\varepsilon_{kF}$, $\varepsilon_{kA}$ y $\varepsilon_{kM}$ son campos de `Perturbaciones` con valor neutro 0, que solo usa `medir`. Con $\varepsilon = 0$ las operaciones de punto flotante son idénticas a las anteriores.
 20. **Rango de $\tau_M$.** Va en `[escenarios]` y no en `[rangos]`, para no cambiar el criterio de la prueba existente `test_rangos_se_cargan_aparte`.
 21. **Falla sin perturbaciones del agente.** El evaluador simula también el conjunto vacío. Si con todos los tipos neutralizados hay falla, la firma es el conjunto vacío y se marca `falla_sin_perturbaciones`, en lugar de atribuir la falla a algún tipo. Caso no previsto en P§7.3, aprobado por Guillermo.
+22. **Ruido por episodio (P§6.4, v1.2).** Un objeto `Escenario` es el escenario $i$ con las secuencias de su episodio $j$, y `generar_escenario(amb, i, episodio=j)` exige el número de episodio. Los parámetros ocultos salen de la semilla $(0, i, 0)$, el ruido de $(0, i, 1, j)$ y la fluctuación de $(0, i, 2, j)$, así que el episodio $j$ tiene las mismas secuencias para cualquier método. Como el episodio y el evaluador reciben el `Escenario`, la clasificación usa siempre el ruido del episodio de la falla. Las mediciones de P§10 se hicieron con la v1.0, en que el ruido dependía solo del escenario, y la figura de la fluctuación se regeneró con el episodio 0.
