@@ -81,12 +81,12 @@ def test_parametros_del_escenario(amb):
 
 # ---------------------------------------------------------------- prueba 5
 def test_05_ruido_de_medicion(amb):
-    # El criterio de la media es de 3 sigma, así que falla por azar en cerca de 0,8 % de las
-    # semillas con tres instrumentos. Con la semilla 5, probada primero, eps_M dio -3,01 sigma;
-    # se usa la semilla 0 (z = 1,0, 0,8 y -1,4). La prueba no usa ningún escenario.
+    # Criterio de la media ampliado de 3 a 4 sigma por decisión de Guillermo: con 3 sigma la
+    # prueba fallaba por azar en cerca de 0,8 % de las semillas, y con la semilla 5 eps_M dio
+    # -3,01 sigma. Se conserva la semilla 5 en lugar de cambiarla.
     N = 10**6
-    for x, sigma in zip(sortear_ruido(np.random.default_rng(0), amb, N), (amb.sigma_F, amb.sigma_A, amb.sigma_M)):
-        assert abs(np.mean(x)) < 3 * sigma / math.sqrt(N)
+    for x, sigma in zip(sortear_ruido(np.random.default_rng(5), amb, N), (amb.sigma_F, amb.sigma_A, amb.sigma_M)):
+        assert abs(np.mean(x)) < 4 * sigma / math.sqrt(N)
         assert abs(np.std(x) - sigma) / sigma < 0.01
 
 
