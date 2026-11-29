@@ -106,7 +106,7 @@ Con ruido, $\tilde{F}_k = (1 + b_{kF} + \varepsilon_{kF})\,F_k$, $\tilde{A}_k = 
 
 ## Ambiente y escenarios
 
-Símbolos de `docs/especificacion_perturbaciones.md` v1.1, sección 12.
+Símbolos de `docs/especificacion_perturbaciones.md` v1.2, sección 12.
 
 | Símbolo | Significado | Unidad | Nombre en el código |
 |---|---|---|---|
@@ -128,13 +128,13 @@ Símbolos de `docs/especificacion_perturbaciones.md` v1.1, sección 12.
 
 ## Estimación de estado
 
-Símbolos de `docs/especificacion_estimacion.md` v1.0, sección 10.
+Símbolos de `docs/especificacion_estimacion.md` v1.1, sección 10.
 
 | Símbolo | Significado | Unidad | Nombre en el código |
 |---|---|---|---|
 | $\hat{\tau}_F$, $\hat{\tau}_A$, $\hat{\tau}_H$, $\hat{\tau}_M$ | Constantes de tiempo estimadas, medianas de la creencia | s | `tau_F_est`, `tau_A_est`, `tau_H_est`, `tau_M_est` |
 | $\hat{\theta}$ | Retardo estimado | s | `theta_est` |
-| $\hat{\lambda}_k$ | Razón de aire calculada con los caudales medidos corregidos por sus sesgos | — | `lam_est` |
+| $\hat{\lambda}_k$ | Razón de aire calculada con los caudales predichos por las cadenas de gas y aire con las medianas actuales de $\tau_F$ y $\tau_A$ | — | `lam_est` |
 | $\hat{\eta}_k$ | Fluctuación de carga estimada, $D_k - D^{\mathrm{ag}}_k$ | normalizado | `eta_est` |
 | $w$ | Peso de un punto de la grilla | — | `pesos` |
 

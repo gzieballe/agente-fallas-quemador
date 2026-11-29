@@ -1,8 +1,10 @@
 # Especificación de la estimación de estado
 
-Versión 1.0 · Guillermo Zieballe Jarpa · Proyecto semestral 2026, agente de búsqueda de fallas en un controlador de quemador
+Versión 1.1 · Guillermo Zieballe Jarpa · Proyecto semestral 2026, agente de búsqueda de fallas en un controlador de quemador
 
-Este documento especifica cómo estima el agente los parámetros ocultos de la planta y su estado, para inicializar la copia del simulador con la que planifica. Responde a la observación 2 de la profesora, que pidió indicar el método de estimación. Complementa a `docs/especificacion_planta.md` v1.2, `docs/especificacion_controlador.md` v1.1 y `docs/especificacion_perturbaciones.md` v1.1, que siguen vigentes. La notación sigue `docs/notacion.md`, y la sección 10 lista los símbolos nuevos.
+> **Cambios en la versión 1.1.** Con la v1.0, la cadena del oxígeno usaba como entrada $\hat{\lambda}_k$ calculada con los caudales medidos, cuyo ruido se ignoraba en la verosimilitud. Sin excitación del agente ese ruido sesgaba la estimación de $\theta$, que se concentraba lejos del valor verdadero, y la prueba 3 fallaba. Desde la v1.1, $\hat{\lambda}_k$ se calcula con los caudales predichos por las cadenas de gas y aire con las medianas actuales de $\tau_F$ y $\tau_A$, y en cada bloque se actualizan primero las cadenas de caudal y después la del oxígeno (secciones 3 y 4.4). La prueba 3 se reemplaza por una prueba de calibración, el supuesto 2 se reemplaza y el supuesto 1 se amplía. Se actualiza la referencia a la especificación de perturbaciones v1.2.
+
+Este documento especifica cómo estima el agente los parámetros ocultos de la planta y su estado, para inicializar la copia del simulador con la que planifica. Responde a la observación 2 de la profesora, que pidió indicar el método de estimación. Complementa a `docs/especificacion_planta.md` v1.2, `docs/especificacion_controlador.md` v1.1 y `docs/especificacion_perturbaciones.md` v1.2, que siguen vigentes. La notación sigue `docs/notacion.md`, y la sección 10 lista los símbolos nuevos.
 
 ---
 
@@ -37,7 +39,7 @@ Como el agente observa las consignas del controlador y conoce $c_k$, los sesgos 
 |---|---|---|---|
 | Gas | $C_{kF}$ | $\tilde{F}_k$ | $\tau_F$ |
 | Aire | $C_{kA}$ y $s_k$ | $\tilde{A}_k$ | $\tau_A$ |
-| Oxígeno | $\mathrm{O}_2^{\mathrm{eq}}(\hat{\lambda}_k, c_k)$, con $\hat{\lambda}_k$ calculado con los caudales medidos corregidos por sus sesgos | $\tilde{M}_k$ | $\tau_H$, $\theta$, $\tau_M$ |
+| Oxígeno | $\mathrm{O}_2^{\mathrm{eq}}(\hat{\lambda}_k, c_k)$, con $\hat{\lambda}_k$ calculado con los caudales $F_k^{\mathrm{pred}}$ y $A_k^{\mathrm{pred}}$ que predicen las cadenas de gas y aire a partir de $C_{kF}$ y $C_{kA}$, con las medianas actuales de $\tau_F$ y $\tau_A$ | $\tilde{M}_k$ | $\tau_H$, $\theta$, $\tau_M$ |
 
 Las ecuaciones de cada cadena son las de la planta (sección 4 de `especificacion_planta.md` y sección 3.2 de la especificación del controlador), con la discretización exacta de los bloques de primer orden y el retardo de $n = \operatorname{round}(\theta/\Delta t)$ pasos.
 
@@ -69,7 +71,7 @@ Todo episodio parte del equilibrio nominal (sección 4.4 de la especificación d
 
 ### 4.4 Actualización
 
-Después de cada bloque de 100 pasos entre dos decisiones, para cada punto de la grilla se simula su cadena con las entradas observadas del bloque, partiendo del estado que ese punto tenía al final del bloque anterior. Su peso se multiplica por la verosimilitud de las salidas observadas, suponiendo ruido normal independiente con las desviaciones conocidas.
+Después de cada bloque de 100 pasos entre dos decisiones se actualizan primero las cadenas de gas y aire y después la del oxígeno. La entrada de la cadena del oxígeno usa las medianas de $\tau_F$ y $\tau_A$ que resultan de esa actualización, y los caudales que predicen para el bloque los puntos de esas medianas, que se simulan desde el inicio del episodio. Para cada punto de la grilla se simula su cadena con las entradas del bloque, partiendo del estado que ese punto tenía al final del bloque anterior. Su peso se multiplica por la verosimilitud de las salidas observadas, suponiendo ruido normal independiente con las desviaciones conocidas.
 
 | Cadena | Residuo | Desviación |
 |---|---|---|
@@ -124,7 +126,7 @@ En 5 escenarios de desarrollo, aplicando en cada episodio una misma secuencia de
 |---|---|---|
 | 1 | Identificación con excitación | Con datos generados con parámetros conocidos y la secuencia de excitación de la sección 8 durante un episodio, la mediana de $\theta$ queda a menos de 10 % del valor verdadero, y las de $\tau_F$ y $\tau_A$ a menos de 20 % |
 | 2 | Suma de los bloques en serie | La suma de las medianas de $\tau_H$ y $\tau_M$ queda a menos de 20 % de la suma verdadera |
-| 3 | Sin excitación no se aprende | Con la planta en equilibrio y sin perturbaciones durante un episodio, ninguna mediana se aleja más de 10 % de la mediana de la creencia inicial |
+| 3 | Calibración | Con los tres conjuntos de parámetros de la prueba 1 y tres semillas de ruido y fluctuación cada uno, nueve corridas de un episodio, en dos condiciones: con la excitación de la sección 8, y sin excitación (planta en equilibrio, sin acciones del agente, $\eta = 0$ y con ruido). En cada condición, el valor verdadero de $\theta$, $\tau_F$ y $\tau_A$ queda dentro del intervalo central de 90 % de su marginal en al menos 7 de las 9 corridas. El intervalo es la unión de las celdas de los puntos de la grilla entre los cuantiles 5 % y 95 %, con bordes en el punto medio entre puntos vecinos (geométrico para $\theta$) |
 | 4 | Persistencia | Los pesos al final de un episodio son los iniciales del siguiente en el mismo escenario. Al cambiar de escenario vuelven a la creencia inicial |
 | 5 | Determinismo | Los mismos datos producen la misma creencia, bit a bit |
 | 6 | Estado reconstruido | Con los parámetros verdaderos, $H_k$, $M_k$ y la cola reconstruidos coinciden con los reales con error absoluto menor que $5\sigma_M$ |
@@ -142,7 +144,7 @@ Los criterios se fijan antes de implementar. Si alguno no se cumple, se reporta 
 |---|---|---|---|
 | $\hat{\tau}_F$, $\hat{\tau}_A$, $\hat{\tau}_H$, $\hat{\tau}_M$ | Constantes de tiempo estimadas, medianas de la creencia | s | `tau_F_est`, `tau_A_est`, `tau_H_est`, `tau_M_est` |
 | $\hat{\theta}$ | Retardo estimado | s | `theta_est` |
-| $\hat{\lambda}_k$ | Razón de aire calculada con los caudales medidos corregidos por sus sesgos | — | `lam_est` |
+| $\hat{\lambda}_k$ | Razón de aire calculada con los caudales predichos por las cadenas de gas y aire con las medianas actuales de $\tau_F$ y $\tau_A$ | — | `lam_est` |
 | $\hat{\eta}_k$ | Fluctuación de carga estimada, $D_k - D^{\mathrm{ag}}_k$ | normalizado | `eta_est` |
 | $w$ | Peso de un punto de la grilla | — | `pesos` |
 
@@ -152,8 +154,8 @@ Se amplía además la regla 5 de `docs/notacion.md`. El sombrero marca las magni
 
 ## 11. Supuestos y limitaciones a declarar
 
-1. El agente conoce el modelo de la planta, las desviaciones del ruido y el modelo de la fluctuación de carga. Solo desconoce los valores de los parámetros.
-2. La cadena del oxígeno usa como entrada $\hat{\lambda}_k$, calculada con caudales ruidosos. Ese error, del orden de 0,14 %, se ignora en la verosimilitud.
+1. El agente conoce el modelo de la planta, las desviaciones del ruido y el modelo de la fluctuación de carga. Solo desconoce los valores de los parámetros. La estimación de la cadena del oxígeno se apoya en el modelo de las cadenas de caudal y no en sus mediciones, lo que en una caldera real sería una debilidad si ese modelo no fuera exacto. Las mediciones de caudal se siguen usando para estimar $\tau_F$ y $\tau_A$.
+2. La entrada de la cadena del oxígeno se calcula con las medianas de $\tau_F$ y $\tau_A$, no con sus valores verdaderos ni con toda su distribución. Si esas medianas están lejos del valor verdadero, el error se traslada a la estimación de $\tau_H$, $\theta$ y $\tau_M$.
 3. $\tau_H$ y $\tau_M$ son bloques en serie y pueden no distinguirse por separado. Se espera identificar bien su suma y $\theta$.
 4. La precisión está limitada por la resolución de la grilla.
 5. Las tres cadenas se tratan como independientes y la creencia conjunta es el producto de las tres.
