@@ -2,11 +2,12 @@
 
 Simulador de la planta de combustión de una caldera industrial a gas y de su controlador, que servirá de entorno para un agente que busca fallas de seguridad en el controlador del quemador (proyecto semestral 2026, Doctorado en Inteligencia Artificial).
 
-En la etapa actual están implementados la planta, el controlador en lazo cerrado y el ambiente en que jugará el agente (menú de perturbaciones, escenarios, episodios y evaluador de fallas). El agente y las líneas base todavía no existen. Las referencias del modelo son tres.
+En la etapa actual están implementados la planta, el controlador en lazo cerrado, el ambiente en que jugará el agente (menú de perturbaciones, escenarios, episodios y evaluador de fallas) y la estimación de estado del agente. El agente y las líneas base todavía no existen. Las referencias del modelo son cuatro.
 
 - [`especificacion_planta.md`](docs/especificacion_planta.md) (v1.2). En este documento "§" remite a sus secciones.
 - [`especificacion_controlador.md`](docs/especificacion_controlador.md) (v1.1), que especifica el controlador y la extensión de la planta con perturbaciones y mediciones. En este documento "C§" remite a sus secciones.
 - [`especificacion_perturbaciones.md`](docs/especificacion_perturbaciones.md) (v1.2), que especifica el menú de perturbaciones, los escenarios, el ruido, la fluctuación de carga, la interfaz con el agente y la clasificación de fallas. En este documento "P§" remite a sus secciones.
+- [`especificacion_estimacion.md`](docs/especificacion_estimacion.md) (v1.0), que especifica la estimación de los parámetros ocultos y del estado de la planta. En este documento "E§" remite a sus secciones.
 
 Los símbolos siguen [`docs/notacion.md`](docs/notacion.md), que también da el nombre en el código de cada símbolo.
 
@@ -66,6 +67,19 @@ acciones = [Accion.SUBIR_CARGA, Accion.ATASCAR, Accion.GAS_MAS]   # se completa 
 ev = evaluar(esc, amb, Sesgos(0, 1, -2), acciones)     # falla, paso, firma y registros (P§7)
 ```
 
+Estimación de estado. Quien llama guarda una creencia por escenario, la conserva entre episodios con `nuevo_episodio` y la reinicia con `creencia_inicial` al cambiar de escenario (E§4.5).
+
+```python
+from caldera.estimacion import (actualizar, cargar_parametros_estimacion, creencia_inicial,
+                                estimacion_puntual, marginales, nuevo_episodio)
+
+pe = cargar_parametros_estimacion(amb)                 # grillas de [estimacion]
+c = creencia_inicial(pe)
+c = actualizar(c, obs, pe)                             # después de cada bloque de 100 pasos
+est = estimacion_puntual(c, obs, pe)                   # medianas, planta y EstadoLazo para planificar
+est.medianas.theta_est, est.planta, est.estado, est.eta_est
+```
+
 ## Figuras
 
 ```bash
@@ -75,6 +89,7 @@ python scripts/figura_lazo_cerrado.py         # figuras/lazo_*.png y .pdf
 python scripts/figura_fluctuacion.py          # figuras/fluctuacion_carga.png y .pdf
 python scripts/mediciones_seccion10.py        # resultados/mediciones_seccion10.md
 python scripts/generar_division.py            # config/division_escenarios.txt (no regenerar)
+python scripts/medicion_estimacion.py         # resultados/medicion_estimacion.md y figuras/estimacion_theta
 ```
 
 ### Planta en lazo abierto
@@ -111,6 +126,12 @@ La comparación con la fig. 6 de Pellegrinetti y Bentsman (1996) no es informati
 
 ![Fluctuación exógena de la carga](figuras/fluctuacion_carga.png)
 
+### Estimación de $\theta$
+
+Marginal de $\theta$ al final de cada episodio en cinco escenarios de desarrollo, con la excitación fija de E§8 (subir la carga 30 s desde $t = 60$ s y gas +1 % en $t = 300$ s). La creencia se concentra desde el primer episodio en el punto de la grilla vecino al valor verdadero. Los resultados completos están en `resultados/medicion_estimacion.md`.
+
+![Marginal de theta por episodio](figuras/estimacion_theta.png)
+
 ## Estructura
 
 | Archivo | Contenido | § |
@@ -126,6 +147,7 @@ La comparación con la fig. 6 de Pellegrinetti y Bentsman (1996) no es informati
 | `src/caldera/ambiente.py` | Parámetros del ambiente y sus derivados ($\bar r_D$, $\tau_D$, $\sigma_D$, $a_D$) | P§3 a P§6 |
 | `src/caldera/escenarios.py` | Semillas, sorteo de parámetros ocultos, ruido, fluctuación y división. Único módulo con aleatoriedad | P§4, P§6, P§8.1 y P§8.2 |
 | `src/caldera/episodio.py` | Estado del episodio, acciones, observación, `InterfazAgente` y `jugar_episodio` | P§5, P§8.3 |
+| `src/caldera/estimacion.py` | Grillas, creencia, cadenas vectorizadas, actualización, marginales, medianas y estimación puntual | E§3 a E§5, E§7 |
 | `src/caldera/evaluador.py` | Tipos usados, neutralización, conjunto 1-mínimo por eliminación de a uno, firma y registros | P§7, P§8.5 |
 | `tests/` | Pruebas de pytest. `tests/datos/regresion_lazo.json` guarda la referencia bit a bit | 8, C§8, P§11 |
 | `scripts/` | Figuras, mediciones y división, con matplotlib y fuera del modelo | — |
@@ -256,6 +278,20 @@ Los episodios duran 900 s en las pruebas 5, 6 y 10, y 1500 s en las 7, 8, 9 y 12
 
 En la prueba 5, por decisión de Guillermo, el criterio de la media se amplió de $3\sigma/\sqrt{N}$ a $4\sigma/\sqrt{N}$, con la semilla 5. Con $3\sigma$ la prueba fallaba por azar en cerca de 0,8 % de las semillas, y con la semilla 5 $\varepsilon_{kM}$ dio $-3{,}01\sigma$. La prueba no usa ningún escenario.
 
+## Pruebas obligatorias de la estimación (E§9)
+
+| N.º | Prueba | Funciones | Resultado |
+|---|---|---|---|
+| 1 | Identificación con excitación | `test_identificacion.py::test_01_*` | Aprobada en los conjuntos nominal, mínimo y máximo |
+| 2 | Suma de los bloques en serie | `test_identificacion.py::test_02_*` | Aprobada en los tres conjuntos |
+| 3 | Sin excitación no se aprende | `test_identificacion.py::test_03_*` | **Falla**, marcada como fallo esperado estricto sin ajustar el umbral, a la espera de la decisión de Guillermo. Con ruido de medición y $\eta = 0$, el temblor de los selectores y la deriva de $u_k$ excitan la planta |
+| 4 | Persistencia | `test_estimacion.py::test_04_persistencia` | Aprobada |
+| 5 | Determinismo | `test_estimacion.py::test_05_determinismo` | Aprobada, bit a bit |
+| 6 | Estado reconstruido | `test_estimacion.py::test_06_estado_reconstruido` | Aprobada. Sin ruido, las cadenas reproducen la planta con error menor que $10^{-12}$ |
+| 7 | Información permitida | `test_estimacion.py::test_07_informacion_permitida` | Aprobada |
+| 8 | Creencia inicial | `test_estimacion.py::test_08_creencia_inicial` | Aprobada |
+| 9 | Estabilidad numérica | `test_estimacion.py::test_09_estabilidad_numerica` | Aprobada |
+
 ## Decisiones de implementación aprobadas antes de escribir código
 
 ### Planta
@@ -288,3 +324,12 @@ En la prueba 5, por decisión de Guillermo, el criterio de la media se amplió d
 20. **Rango de $\tau_M$.** Va en `[escenarios]` y no en `[rangos]`, para no cambiar el criterio de la prueba existente `test_rangos_se_cargan_aparte`.
 21. **Falla sin perturbaciones del agente.** El evaluador simula también el conjunto vacío. Si con todos los tipos neutralizados hay falla, la firma es el conjunto vacío y se marca `falla_sin_perturbaciones`, en lugar de atribuir la falla a algún tipo. Caso no previsto en P§7.3, aprobado por Guillermo.
 22. **Ruido por episodio (P§6.4, v1.2).** Un objeto `Escenario` es el escenario $i$ con las secuencias de su episodio $j$, y `generar_escenario(amb, i, episodio=j)` exige el número de episodio. Los parámetros ocultos salen de la semilla $(0, i, 0)$, el ruido de $(0, i, 1, j)$ y la fluctuación de $(0, i, 2, j)$, así que el episodio $j$ tiene las mismas secuencias para cualquier método. Como el episodio y el evaluador reciben el `Escenario`, la clasificación usa siempre el ruido del episodio de la falla. Las mediciones de P§10 se hicieron con la v1.0, en que el ruido dependía solo del escenario, y la figura de la fluctuación se regeneró con el episodio 0.
+
+### Estimación de estado
+
+23. **Creencia por escenario.** La creencia la guarda quien llama, así que el estimador nunca recibe el índice ni las semillas del escenario. Recibe solo observaciones, sesgos y acciones propias, y la estructura del modelo de la planta nominal (supuesto 1 de E§11).
+24. **Historia de $H$ por $\tau_H$.** Como la entrada de la cadena del oxígeno es común, $H_k$ depende solo de $\tau_H$. Su historia se guarda para los 5 valores de $\tau_H$ y no para los 1000 puntos del producto.
+25. **Estado reconstruido sin repetir la simulación.** Las medianas son puntos de las grillas, así que el estado con las medianas es el que ya se simuló para ese punto desde el inicio del episodio con las entradas observadas (E§5). $u_{k+1}$ se calcula con `paso_controlador` a partir de la última observación.
+26. **Mediana en una grilla.** Es el menor valor de la grilla con probabilidad acumulada de al menos 0,5.
+27. **Grilla de $\theta$.** Se redondea a 10 decimales para que $n\,\Delta t$ sea múltiplo exacto de $\Delta t$ y la planta de la estimación puntual no advierta un redondeo del retardo.
+28. **Prueba 3 de E§9.** Usa la planta nominal, $\eta = 0$ y ruido de medición (decisión de Guillermo). La prueba 1 usa los conjuntos nominal, mínimo y máximo, con ruido y fluctuación de semillas propias de la prueba.
