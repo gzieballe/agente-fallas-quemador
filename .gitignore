@@ -1,0 +1,11 @@
+# Entorno y cachés
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+
+# Material del curso y avance: fuera del repositorio
+*.pdf
