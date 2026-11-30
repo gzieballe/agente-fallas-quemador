@@ -12,6 +12,10 @@ del episodio 0 del primer escenario de desarrollo. Los sesgos dados reemplazan l
 del método.
 
 La figura se guarda en figuras/demo_<metodo>_<escenario>.png y .pdf.
+
+Con --compacta la salida en vivo usa la vista de scripts/vista_compacta.py, pensada para proyectar,
+con líneas de unos 100 caracteres sin marcas combinadas, y al final resume la falla si la hay. Sin
+esa opción la salida es la de siempre.
 """
 
 from __future__ import annotations
@@ -39,6 +43,10 @@ from caldera.escenarios import (  # noqa: E402
 )
 from caldera.estimacion import cargar_parametros_estimacion  # noqa: E402
 from caldera.metodos import METODOS, crear_metodo  # noqa: E402
+from caldera.trazas import RegistroMemoria  # noqa: E402
+
+sys.path.insert(0, str(RAIZ / "scripts"))
+from vista_compacta import encabezado, linea, resumen_falla, sesgos_iniciales  # noqa: E402
 
 SERIES = ("#2a78d6", "#eb6834", "#52514e")
 TINTA, TINTA_2, GRIS = "#0b0b0b", "#52514e", "#9a9893"
@@ -94,6 +102,53 @@ def figura(d, amb, theta_ef, titulo, ruta: Path) -> None:
     plt.close(fig)
 
 
+class _EnVivoCompacta(RegistroMemoria):
+    """Registro que imprime cada decisión con la vista compacta."""
+
+    def escribir(self, tipo: str, datos: dict) -> None:
+        super().escribir(tipo, datos)
+        if tipo == "decision":
+            r = self.registros()[-1]
+            s = sesgos_iniciales(r)
+            if s:
+                print(s)
+                for x in encabezado(False):
+                    print(x)
+            print(linea(r), flush=True)
+
+
+def jugar_demostracion_compacta(metodo, esc, amb, pa, pe, semilla, sesgos):
+    """Lo mismo que caldera.demostracion.jugar_demostracion, con la salida en vivo compacta. Se
+    arma aquí para no modificar src/."""
+    from caldera.ciclo import jugar_escenario
+    from caldera.demostracion import Demostracion, _Observado
+    from caldera.episodio import jugar_episodio
+    from caldera.trazas import texto_legible
+
+    obs = _Observado(metodo, sesgos, amb)
+    reg = _EnVivoCompacta()
+    res = jugar_escenario(obs, lambda j: esc, amb, pa, pe if metodo.usa_estimacion else None, semilla,
+                          registro=reg, max_episodios=1, evaluar_fallas=False)
+    ep = res.episodios[0]
+    real = jugar_episodio(esc, amb, ep.sesgos, ep.acciones, registrar=True)
+    lam = real.traza["lam"]
+    regs = reg.registros()
+    eventos = [r for r in regs if r["tipo"] in ("falla", "resimulacion", "firma_propia")]
+    if real.falla:
+        if not any(r["tipo"] == "falla" for r in eventos):
+            eventos.insert(0, {"tipo": "falla", "paso_falla": real.paso_falla})
+        for x in resumen_falla(eventos, amb.dt):
+            print(x)
+    theta = [r["interno"]["creencia"]["theta"] for r in regs if r["tipo"] == "decision" and "creencia" in r["interno"]]
+    return Demostracion(
+        metodo=metodo.nombre, lineas=texto_legible(regs), t=np.arange(len(lam)) * amb.dt, lam=np.asarray(lam),
+        t_decision=np.array([t for t, _ in obs.predichos]), margen_predicho=np.array([m for _, m in obs.predichos]),
+        theta_mediana=np.array([x["mediana"] for x in theta]),
+        theta_intervalo=np.array([x["intervalo_90"] for x in theta]).reshape(-1, 2),
+        falla=real.falla, paso_falla=real.paso_falla, registros=regs,
+    )
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("metodo", choices=METODOS)
@@ -105,6 +160,7 @@ def main() -> None:
         ap.add_argument(f"--{p}", type=float)
     ap.add_argument("--sesgos", type=int, nargs=3, metavar=("F", "A", "M"))
     ap.add_argument("--sin-figura", action="store_true")
+    ap.add_argument("--compacta", action="store_true", help="vista compacta para proyectar")
     a = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8")
@@ -127,7 +183,11 @@ def main() -> None:
             sys.exit(str(e))
         indice, etiqueta, sesgos = a.escenario, f"{a.escenario:02d}", None
     t0 = time.perf_counter()
-    d = jugar_demostracion(metodo, esc, amb, pa, pe, semilla_metodo(amb, metodo.indice, indice), sesgos)
+    semilla = semilla_metodo(amb, metodo.indice, indice)
+    if a.compacta:
+        d = jugar_demostracion_compacta(metodo, esc, amb, pa, pe, semilla, sesgos)
+    else:
+        d = jugar_demostracion(metodo, esc, amb, pa, pe, semilla, sesgos)
     duracion = time.perf_counter() - t0
     print(f"Episodio terminado en {duracion:.1f} s, {'con falla en t = ' + coma(d.paso_falla * amb.dt) + ' s' if d.falla else 'sin falla'}.")
     if not a.sin_figura:
