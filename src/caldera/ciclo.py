@@ -210,9 +210,11 @@ def jugar_escenario(
     B: int | None = None,
     registro: Registro | None = None,
     evaluar_fallas: bool = True,
+    max_episodios: int | None = None,
 ) -> ResultadoEscenario:
     """Ciclo de la sección 4.1 (o 4.2 para el muestreo aleatorio). `fabrica(j)` entrega el
-    escenario con las secuencias del episodio j. Determinista dadas las semillas (requisito 16.4)."""
+    escenario con las secuencias del episodio j. Determinista dadas las semillas (requisito 16.4).
+    `max_episodios` limita los episodios reales, para el modo de demostración."""
     rng = np.random.default_rng(semilla)
     pres = Presupuesto(pa.presupuesto if B is None else B)
     tiempos = Tiempos()
@@ -234,7 +236,7 @@ def jugar_escenario(
 
     j = 0
     try:
-        while True:
+        while max_episodios is None or j < max_episodios:
             esc = fabrica(j)
             if estima and j > 0:
                 creencia = reloj("estimacion", nuevo_episodio, creencia, pe)
