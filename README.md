@@ -2,12 +2,13 @@
 
 Simulador de la planta de combustión de una caldera industrial a gas y de su controlador, que servirá de entorno para un agente que busca fallas de seguridad en el controlador del quemador (proyecto semestral 2026, Doctorado en Inteligencia Artificial).
 
-En la etapa actual están implementados la planta, el controlador en lazo cerrado, el ambiente en que jugará el agente (menú de perturbaciones, escenarios, episodios y evaluador de fallas) y la estimación de estado del agente. El agente y las líneas base todavía no existen. Las referencias del modelo son cuatro.
+En la etapa actual están implementados la planta, el controlador en lazo cerrado, el ambiente en que juega el agente (menú de perturbaciones, escenarios, episodios y evaluador de fallas), la estimación de estado, el agente MCTS, las líneas base (búsqueda voraz y muestreo aleatorio) y el protocolo experimental. Todavía no se ha corrido ninguna búsqueda sobre los escenarios, porque falta la etiqueta `entornocongelado`, que autoriza Guillermo. Las referencias del modelo son cinco.
 
 - [`especificacion_planta.md`](docs/especificacion_planta.md) (v1.2). En este documento "§" remite a sus secciones.
 - [`especificacion_controlador.md`](docs/especificacion_controlador.md) (v1.1), que especifica el controlador y la extensión de la planta con perturbaciones y mediciones. En este documento "C§" remite a sus secciones.
 - [`especificacion_perturbaciones.md`](docs/especificacion_perturbaciones.md) (v1.2), que especifica el menú de perturbaciones, los escenarios, el ruido, la fluctuación de carga, la interfaz con el agente y la clasificación de fallas. En este documento "P§" remite a sus secciones.
 - [`especificacion_estimacion.md`](docs/especificacion_estimacion.md) (v1.1), que especifica la estimación de los parámetros ocultos y del estado de la planta. En este documento "E§" remite a sus secciones.
+- [`especificacion_agente.md`](docs/especificacion_agente.md) (v1.2), que especifica el agente MCTS, la búsqueda voraz, el muestreo aleatorio, el presupuesto, el congelamiento, las trazas, el modo de demostración y las hipótesis. En este documento "A§" remite a sus secciones.
 
 Los símbolos siguen [`docs/notacion.md`](docs/notacion.md), que también da el nombre en el código de cada símbolo.
 
@@ -80,6 +81,30 @@ est = estimacion_puntual(c, obs, pe)                   # medianas, planta y Esta
 est.medianas.theta_est, est.planta, est.estado, est.eta_est
 ```
 
+Agente y protocolo (A§). La corrida final y la replicación solo corren con la etiqueta `entornocongelado`, autorizada por Guillermo, y con `src/` y `config/` iguales a la versión etiquetada.
+
+```bash
+python scripts/demo.py mcts --a-mano --theta 30 --sesgos 0 2 -1   # un episodio en vivo y figuras/demo_*.png
+python scripts/demo.py voraz --escenario 3                         # escenario de desarrollo (los reservados se rechazan)
+python scripts/correr.py final --procesos 2                        # 15 reservados, una sola vez (A§8.3)
+python scripts/correr.py replicacion --procesos 2                  # 35 de desarrollo, se puede retomar (A§8.4)
+python scripts/tabla_principal.py final                            # tabla principal e hipótesis desde las trazas
+python scripts/verificar_limites.py resultados/trazas/final        # límites de actuación (A§12)
+python scripts/leer_traza.py resultados/trazas/final/mcts_07.jsonl.gz --episodio 0
+python scripts/medicion_agente.py                                  # mediciones de A§15, escenarios sintéticos
+python scripts/verificacion_desarrollo.py                          # calibración y fallas por sí solos, 35 de desarrollo
+```
+
+```python
+from caldera.agente import cargar_parametros_agente
+from caldera.ciclo import fabrica_de_escenario, jugar_escenario
+from caldera.metodos import crear_metodo
+
+pa = cargar_parametros_agente(amb)                     # [agente]: B, T_hor, C_p, K = 20, J = 1
+res = jugar_escenario(crear_metodo("mcts", amb, pa), fabrica, amb, pa, pe, semilla, B=50_000)
+res.n_fallas_distintas, res.pasos_hasta_primera_falla, res.presupuesto, res.tiempos
+```
+
 ## Figuras
 
 ```bash
@@ -149,9 +174,17 @@ Marginal de $\theta$ al final de cada episodio en cinco escenarios de desarrollo
 | `src/caldera/episodio.py` | Estado del episodio, acciones, observación, `InterfazAgente` y `jugar_episodio` | P§5, P§8.3 |
 | `src/caldera/estimacion.py` | Grillas, creencia, cadenas vectorizadas, actualización, marginales, medianas y estimación puntual | E§3 a E§5, E§7 |
 | `src/caldera/evaluador.py` | Tipos usados, neutralización, conjunto 1-mínimo por eliminación de a uno, firma y registros | P§7, P§8.5 |
+| `src/caldera/agente.py` | Parámetros de `[agente]`, contador de presupuesto, margen, recompensa, novedad y UCT | A§2, A§3 |
+| `src/caldera/copia.py` | Copia del simulador del agente, raíz desde la estimación y simulación interna con presupuesto | A§3, A§5, A§6 |
+| `src/caldera/ciclo.py` | Ciclo de un escenario, contexto del método, clasificación propia y sección de verdad | A§4, A§10 |
+| `src/caldera/metodos.py` | MCTS, búsqueda voraz y muestreo aleatorio | A§5 a A§7 |
+| `src/caldera/trazas.py` | Trazas JSONL comprimidas y texto legible | A§10 |
+| `src/caldera/verificador.py` | Verificación independiente de los límites de actuación | A§12 |
+| `src/caldera/estadistica.py`, `tabla.py` | Wilcoxon, Spearman y tabla principal desde las trazas | A§13, A§16.5 |
+| `src/caldera/demostracion.py` | Modo de demostración | A§11 |
 | `tests/` | Pruebas de pytest. `tests/datos/regresion_lazo.json` guarda la referencia bit a bit | 8, C§8, P§11 |
 | `scripts/` | Figuras, mediciones y división, con matplotlib y fuera del modelo | — |
-| `resultados/` | Mediciones de P§10 | P§10 |
+| `resultados/` | Mediciones de P§10, E§8 y A§15, y verificaciones en los escenarios de desarrollo | P§10, E§8, A§15 |
 | `docs/` | Especificaciones, notación, cambios respecto al avance y registro de uso de IA | — |
 
 ## Trazabilidad de las ecuaciones
@@ -292,6 +325,24 @@ En la prueba 5, por decisión de Guillermo, el criterio de la media se amplió d
 | 8 | Creencia inicial | `test_estimacion.py::test_08_creencia_inicial` | Aprobada |
 | 9 | Estabilidad numérica | `test_estimacion.py::test_09_estabilidad_numerica` | Aprobada |
 
+## Pruebas obligatorias del agente (A§17)
+
+| N.º | Prueba | Funciones | Resultado |
+|---|---|---|---|
+| 1 | Presupuesto | `test_ciclo.py::test_01_*`, `test_metodos.py::test_01_*` | Aprobada para los tres métodos |
+| 2 | Agotamiento | `test_ciclo.py::test_02_*`, `test_copia.py::test_agotamiento_*` | Aprobada |
+| 3 | Margen y recompensa | `test_agente.py::test_03_*` | Aprobada, con los recortes |
+| 4 | Novedad | `test_agente.py::test_04_novedad` | Aprobada, con la firma vacía excluida (v1.2) |
+| 5 | UCT | `test_metodos.py::test_05_*` | Aprobada |
+| 6 | Voraz | `test_metodos.py::test_06_*` | Aprobada |
+| 7 | Aleatorio | `test_ciclo.py::test_07_*` | Aprobada, chi cuadrado al nivel 0,001 en acciones y sesgos |
+| 8 | Clasificación propia | `test_ciclo.py::test_08_*` | Aprobada, firma idéntica a la del evaluador |
+| 9 | Información permitida | `test_trazas.py::test_09_*` | Aprobada |
+| 10 | Determinismo | `test_trazas.py::test_10_determinismo` | Aprobada, trazas idénticas |
+| 11 | Trazas | `test_trazas.py::test_11_*` | Aprobada |
+| 12 | Límites | `test_verificador.py::test_12_*` | Aprobada con cuatro violaciones inyectadas |
+| 13 | Igualdad entre métodos | `test_ciclo.py::test_13_*` | Aprobada |
+
 ## Decisiones de implementación aprobadas antes de escribir código
 
 ### Planta
@@ -335,3 +386,17 @@ En la prueba 5, por decisión de Guillermo, el criterio de la media se amplió d
 28. **Pruebas 1 y 3 de E§9.** La prueba 1 usa los conjuntos nominal, mínimo y máximo, con ruido y fluctuación de semillas propias de la prueba. La prueba 3 de la v1.0 (sin excitación no se aprende) falló porque la entrada del oxígeno usaba caudales medidos, y $\theta$ se concentraba lejos del valor verdadero. En la v1.1 se reemplazó por una de calibración.
 29. **Entrada del oxígeno (E§3 y E§4.4, v1.1).** En cada bloque se actualizan primero las cadenas de gas y aire. La entrada del oxígeno se calcula con los caudales que predicen para el bloque los puntos de las nuevas medianas de $\tau_F$ y $\tau_A$, simulados desde el inicio del episodio. La historia de $H$ de bloques anteriores no se recalcula si las medianas cambian.
 30. **Calibración (prueba 3 de E§9, v1.1).** Las 9 corridas son los 3 conjuntos de la prueba 1 por 3 semillas propias, en dos condiciones: con la excitación de E§8, y sin excitación ($\eta = 0$, ruido y sin acciones). El intervalo central de 90 % es la unión de las celdas de los puntos de la grilla entre los cuantiles 5 % y 95 %, con bordes en el punto medio entre vecinos (geométrico para $\theta$), porque el valor verdadero no suele caer sobre un punto de la grilla.
+
+### Agente y protocolo
+
+31. **Configuración (A§8.2, v1.2).** Sin ajuste, $K = 20$ y $J = 1$. La comparación es justa por el presupuesto total. En la v1.1 era $K = 6$, con el que MCTS probaba cada acción de la raíz una sola vez.
+32. **Decisión inicial de MCTS (A§5).** Cuatro árboles sucesivos de $K$ simulaciones, para $b_F$, luego $b_A$, luego $b_M$ y luego la primera acción. En cada árbol los sesgos aún no elegidos son niveles antes de las acciones, y en el despliegue se sortean de manera uniforme. Las opciones no probadas se eligen al azar con el flujo del método.
+33. **Sesgos en la voraz (A§6.3).** Cada nivel se evalúa con No perturbar durante todo el horizonte.
+34. **Copia del simulador (A§5).** La fluctuación continúa el proceso desde $\hat\eta_k = D_k - D^{\mathrm{ag}}_k$ del último paso observado, con ruido nuevo del flujo del método. En $t = 0$ la raíz es el equilibrio nominal con las medianas actuales.
+35. **Pasos hasta la primera falla (A§4.4).** Presupuesto consumido, con pasos reales, internos y de clasificación, hasta el paso de la primera falla real. Infinito si no hay falla.
+36. **Clasificación propia (A§4.3).** No repite el conjunto completo, que es el episodio real. Si el presupuesto se agota durante la clasificación, la falla cuenta y el método se detiene.
+37. **Firma vacía (A§3.3, v1.2).** No entra en la lista de firmas conocidas ni en la regla de novedad, y el escenario se marca como defectuoso en la traza y en la tabla principal.
+38. **Semillas (A§16.2).** Clave (1, m, i), con m = 0 MCTS, 1 voraz y 2 aleatorio, e i el escenario. Un solo flujo por método y escenario. El análisis usa la clave (3,).
+39. **Trazas (A§10).** La sección de verdad guarda por decisión el mínimo y el último $\lambda_k$ del bloque. Los números se guardan con 7 cifras significativas.
+40. **Modo de demostración (A§11).** El margen predicho es $(\hat\lambda_k - 1)/(\lambda_{\mathrm{nom}} - 1)$ con los caudales del estado reconstruido. El aleatorio muestra solo $\lambda_k$. En un escenario hecho a mano los sesgos dados reemplazan la elección del método, y el ruido es el del episodio 0 del primer escenario de desarrollo.
+41. **Estadística (A§13).** Wilcoxon exacta con diferencias nulas descartadas y rangos medios; Spearman con rangos medios y $10^5$ permutaciones. Tamaño de efecto, la correlación biserial de rangos pareada para Wilcoxon y $\rho$ para Spearman.
