@@ -173,11 +173,18 @@ def clasificacion_propia(esc: Escenario, amb: ParametrosAmbiente, sesgos: Sesgos
     def hay_falla(S: frozenset):
         if S not in cache:
             s, a = neutralizar(sesgos, aplicadas, S)
-            falla, paso, pasos = jugar_con_presupuesto(esc, amb, s, a, presupuesto, CLASIFICACION)
+            antes = presupuesto.usado
+            try:
+                falla, paso, pasos = jugar_con_presupuesto(esc, amb, s, a, presupuesto, CLASIFICACION)
+            except PresupuestoAgotado:
+                if registro is not None:
+                    registro.escribir("resimulacion", {"conjunto": list(canonico(S)), "completa": False,
+                                                       "pasos": presupuesto.usado - antes})
+                raise
             cache[S] = (falla, paso)
             if registro is not None:
-                registro.escribir("resimulacion", {"conjunto": list(canonico(S)), "falla": falla,
-                                                   "paso_falla": paso, "pasos": pasos})
+                registro.escribir("resimulacion", {"conjunto": list(canonico(S)), "completa": True,
+                                                   "falla": falla, "paso_falla": paso, "pasos": pasos})
         return cache[S]
 
     return firma_por_eliminacion(usados, hay_falla)[0]
