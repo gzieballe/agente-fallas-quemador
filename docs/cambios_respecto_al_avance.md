@@ -209,13 +209,53 @@ Las entradas se agrupan en tres tipos. Los **cambios** modifican algo declarado.
 | **Ahora** | No hay ajuste. $K = 20$ para MCTS y $J = 1$ para la búsqueda voraz se fijan antes de cualquier búsqueda. La comparación entre métodos es justa porque todos tienen el mismo presupuesto total, no porque gasten lo mismo en cada decisión. La corrida final se hace primero en los 15 escenarios reservados, donde se contrastan las hipótesis. Después, con la misma configuración, se corre en los 35 escenarios de desarrollo como replicación, que se reporta como tal y no entra en las pruebas de hipótesis. Si el tiempo no alcanza, la replicación se reporta como parcial |
 | **Justificación** | Por el tiempo disponible. La `especificacion_agente.md` v1.0 preveía ajustar $K$ entre 5 y 20 y $J$ entre 1 y 4 en los escenarios de desarrollo. La v1.1 fijó $K = 6$ para igualar el costo por decisión con $J = 1$, pero con hasta seis acciones disponibles MCTS probaba cada acción de la raíz una sola vez y no construía árbol, por lo que la v1.2 lo cambió a $K = 20$. Decidido por Guillermo el 29 de noviembre de 2026, antes de cualquier búsqueda. Especificado en `especificacion_agente.md` v1.2, sección 8 |
 
+### 2.20 Replicación no realizada
+
+| | |
+|---|---|
+| **Avance** | No preveía una replicación |
+| **Ahora** | La replicación en los 35 escenarios de desarrollo prevista en la sección 8.4 de `especificacion_agente.md` v1.2 no se corrió. Los resultados se limitan a la corrida final en los 15 escenarios reservados, donde se contrastan las hipótesis |
+| **Justificación** | **Posterior a ver los resultados de la corrida final.** Por el tiempo disponible antes de la entrega, decisión de Guillermo del 30 de noviembre de 2026. La especificación ya permitía informarla como parcial, y no entraba en las pruebas de hipótesis |
+
+### 2.21 Violaciones aparentes del verificador de límites
+
+| | |
+|---|---|
+| **Avance** | No describía la verificación de los límites de actuación |
+| **Ahora** | El verificador de la sección 12 de `especificacion_agente.md` v1.2 reportó 950 violaciones en 926 065 decisiones, todas "bajar carga en $D_{\min}$" (938) o "subir carga en $D_{\max}$" (12). Un script aparte, `scripts/analizar_violaciones.py`, mostró que en todas $D^{\mathrm{ag}}$ estaba a entre $5{,}6 \times 10^{-17}$ y $1{,}4 \times 10^{-14}$ del límite, bajo la tolerancia de $10^{-12}$ del verificador, por residuos de redondeo de la rampa, y que la carga nunca salió de $[D_{\min}, D_{\max}]$. El verificador no se modificó |
+| **Justificación** | **Posterior a ver los resultados de la corrida final.** El ambiente ofrece la acción si $D^{\mathrm{ag}} > D_{\min}$ en sentido estricto y el verificador usa una tolerancia, así que discrepan en ese margen. Guillermo decidió analizarlo sin cambiar el verificador ni `src/`, que estaban congelados. Reporte en `resultados/violaciones_limites.md` |
+
+### 2.22 Determinismo de la tabla principal
+
+| | |
+|---|---|
+| **Avance** | No aplicaba |
+| **Ahora** | En `src/caldera/tabla.py` las firmas de la hipótesis secundaria se recorren en un orden determinista, por tamaño y luego por nombre, en vez del orden de un conjunto de Python. No cambian el método, la semilla ni la prueba. El valor p guardado era 0,9272, y al repetir el cálculo variaba entre 0,9262 y 0,9280 según `PYTHONHASHSEED`. Con el orden fijo el valor p es 0,9272 en cualquier ejecución, con $\rho = -0{,}224$ |
+| **Justificación** | **Posterior a ver los resultados de la corrida final.** El orden de un conjunto depende de `PYTHONHASHSEED` y alteraba las permutaciones de la prueba de Spearman, de modo que la tabla no se reproducía exactamente desde las trazas (requisito 16.5). Autorizado por Guillermo el 30 de noviembre de 2026, con una prueba que compara ejecuciones con distinto `PYTHONHASHSEED`. Es un cambio en `src/` posterior a `entornocongelado`, así que `scripts/correr.py` ya no corre desde el estado actual. La conclusión de la hipótesis secundaria no cambia |
+
+### 2.23 Vista compacta del modo de demostración
+
+| | |
+|---|---|
+| **Avance** | No aplicaba |
+| **Ahora** | `scripts/demo.py` y `scripts/leer_traza.py` tienen la opción `--compacta`, con líneas de hasta 100 caracteres sin marcas combinadas, nombres legibles para el público y, al final de un episodio con falla, la eliminación de a uno y la firma 1-mínima. Sin la opción la salida no cambia |
+| **Justificación** | **Posterior a ver los resultados de la corrida final.** Para proyectar la demostración en la presentación. Solo cambia cómo se muestran las trazas, no los métodos ni los resultados, y no toca `src/` |
+
+### 2.24 Notación de los bloques de primer orden
+
+| | |
+|---|---|
+| **Avance** | No aplicaba |
+| **Ahora** | En `docs/notacion.md`, $z(t)$ se describe como la salida de un bloque de primer orden cualquiera, sin limitarla a la prueba 3, y se agrega $v$, su entrada, con nombre en el código `entrada`, el que usa `src/caldera/planta.py` |
+| **Justificación** | **Posterior a ver los resultados de la corrida final.** Para usar la notación en el informe. Guillermo decidió que los usos de `v` como variable local en el código no son un conflicto. No cambia ningún cálculo |
+
 ---
 
 ## 3. Pendientes
 
 | Tema | Qué falta decidir | Origen |
 |---|---|---|
-| Congelamiento | Contenido definido en la sección 9 de `especificacion_agente.md` v1.2 (precisión 2.17). Faltan las etiquetas `entornocongelado` y `resultadosfinales`, que autoriza Guillermo | Observación 3 de la profesora |
+| Ninguno | El pendiente "Congelamiento" se cerró. La etiqueta `entornocongelado` existe desde ada75ec, antes de la primera búsqueda, y `resultadosfinales` marca el commit de la entrega, ambas autorizadas por Guillermo (precisión 2.17) | — |
 
 ---
 
