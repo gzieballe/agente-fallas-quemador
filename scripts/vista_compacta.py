@@ -15,7 +15,7 @@ CORTO = {
     "no perturbar": "no pert.", "subir carga": "subir", "bajar carga": "bajar",
     "gas +1 %": "gas+1%", "gas -1 %": "gas-1%", "atascar dámper": "atascar",
 }
-NOMBRE_TIPO = {"c": "gas (c)", "b_F": "sesgo F", "b_A": "sesgo A", "b_M": "sesgo O2", "s": "dámper", "D_ag": "carga"}
+NOMBRE_TIPO = {"c": "composición (c)", "b_F": "sesgo F", "b_A": "sesgo A", "b_M": "sesgo O2", "s": "dámper", "D_ag": "carga"}
 
 
 def _num(x, formato):
