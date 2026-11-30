@@ -2,7 +2,7 @@
 
 Simulador de la planta de combustión de una caldera industrial a gas y de su controlador, que servirá de entorno para un agente que busca fallas de seguridad en el controlador del quemador (proyecto semestral 2026, Doctorado en Inteligencia Artificial).
 
-En la etapa actual están implementados la planta, el controlador en lazo cerrado, el ambiente en que juega el agente (menú de perturbaciones, escenarios, episodios y evaluador de fallas), la estimación de estado, el agente MCTS, las líneas base (búsqueda voraz y muestreo aleatorio) y el protocolo experimental. Todavía no se ha corrido ninguna búsqueda sobre los escenarios, porque falta la etiqueta `entornocongelado`, que autoriza Guillermo. Las referencias del modelo son cinco.
+En la etapa actual están implementados la planta, el controlador en lazo cerrado, el ambiente en que juega el agente (menú de perturbaciones, escenarios, episodios y evaluador de fallas), la estimación de estado, el agente MCTS, las líneas base (búsqueda voraz y muestreo aleatorio) y el protocolo experimental. La corrida final se hizo en los 15 escenarios reservados desde la etiqueta `entornocongelado` (ada75ec), y sus resultados están en la sección [Resultados](#resultados). La replicación en los 35 escenarios de desarrollo no se corrió, por tiempo (decisión de Guillermo). Las referencias del modelo son cinco.
 
 - [`especificacion_planta.md`](docs/especificacion_planta.md) (v1.2). En este documento "§" remite a sus secciones.
 - [`especificacion_controlador.md`](docs/especificacion_controlador.md) (v1.1), que especifica el controlador y la extensión de la planta con perturbaciones y mediciones. En este documento "C§" remite a sus secciones.
@@ -81,7 +81,7 @@ est = estimacion_puntual(c, obs, pe)                   # medianas, planta y Esta
 est.medianas.theta_est, est.planta, est.estado, est.eta_est
 ```
 
-Agente y protocolo (A§). La corrida final y la replicación solo corren con la etiqueta `entornocongelado`, autorizada por Guillermo, y con `src/` y `config/` iguales a la versión etiquetada.
+Agente y protocolo (A§). `scripts/correr.py` solo corre con la etiqueta `entornocongelado`, autorizada por Guillermo, y con `src/` y `config/` iguales a la versión etiquetada. Después de la corrida final se corrigió `src/caldera/tabla.py` (orden determinista de las firmas, autorizado por Guillermo), así que en el estado actual `correr.py` se niega a correr. La replicación no se corrió.
 
 ```bash
 python scripts/demo.py mcts --a-mano --theta 30 --sesgos 0 2 -1   # un episodio en vivo y figuras/demo_*.png
@@ -90,7 +90,9 @@ python scripts/correr.py final --procesos 2                        # 15 reservad
 python scripts/correr.py replicacion --procesos 2                  # 35 de desarrollo, se puede retomar (A§8.4)
 python scripts/tabla_principal.py final                            # tabla principal e hipótesis desde las trazas
 python scripts/verificar_limites.py resultados/trazas/final        # límites de actuación (A§12)
-python scripts/leer_traza.py resultados/trazas/final/mcts_07.jsonl.gz --episodio 0
+python scripts/leer_traza.py resultados/trazas/final/mcts_18.jsonl.gz --episodio 0
+python scripts/leer_traza.py resultados/trazas/final/mcts_18.jsonl.gz --episodio 0 --con-verdad --compacta
+python scripts/demo.py mcts --escenario 0 --compacta                # vista compacta para proyectar
 python scripts/medicion_agente.py                                  # mediciones de A§15, escenarios sintéticos
 python scripts/verificacion_desarrollo.py                          # calibración y fallas por sí solos, 35 de desarrollo
 ```
@@ -103,6 +105,46 @@ from caldera.metodos import crear_metodo
 pa = cargar_parametros_agente(amb)                     # [agente]: B, T_hor, C_p, K = 20, J = 1
 res = jugar_escenario(crear_metodo("mcts", amb, pa), fabrica, amb, pa, pe, semilla, B=50_000)
 res.n_fallas_distintas, res.pasos_hasta_primera_falla, res.presupuesto, res.tiempos
+```
+
+## Resultados
+
+Corrida final en los 15 escenarios reservados, con $B = 6 \times 10^6$ pasos por método y escenario, $K = 20$ y $J = 1$, lanzada desde `entornocongelado` (ada75ec). Las 45 combinaciones terminaron sin errores. Un modo de falla es una firma 1-mínima distinta dentro de un escenario, clasificada por el evaluador.
+
+| Método | Modos de falla por escenario, media | Desviación estándar | Mediana | Escenarios con falla | Episodios completos |
+|---|---|---|---|---|---|
+| MCTS ($K = 20$) | 0,33 | 0,49 | 0 | 5 de 15 | 60 |
+| Búsqueda voraz ($J = 1$) | 0,20 | 0,56 | 0 | 2 de 15 | 366 |
+| Muestreo aleatorio | 2,00 | 1,07 | 2 | 14 de 15 | 15 023 |
+
+| Prueba (A§13) | Resultado |
+|---|---|
+| Principal, MCTS mayor que el aleatorio, Wilcoxon pareada de una cola | 14 pares no nulos, W+ = 0, W− = 105, p = 1,0, biserial de rangos −1. No se rechaza la hipótesis nula |
+| Secundaria, tamaño de la firma y hallazgo por MCTS, Spearman de una cola | 30 firmas, ρ = −0,224, p = 0,9272. No se rechaza la hipótesis nula |
+| Análisis secundario, MCTS frente a la voraz, Wilcoxon de una cola | 4 pares no nulos, W+ = 7,5, W− = 2,5, p = 0,3125, biserial de rangos 0,5 |
+
+MCTS con $K = 20$ juega 4 episodios reales por escenario con el presupuesto, y cada episodio termina en la primera falla, así que no puede pasar de 4 modos de falla por escenario (techo estructural, A§18.1). Todas las fallas combinan un escalón de composición del gas ($c$), el atascamiento del dámper ($s$) y una rampa de carga ($D^{\mathrm{ag}}$). La replicación en los 35 escenarios de desarrollo (A§8.4) no se corrió.
+
+- [`resultados/tabla_principal_final.md`](resultados/tabla_principal_final.md), tabla por escenario y pruebas de las hipótesis.
+- [`resultados/resumen_informe.md`](resultados/resumen_informe.md), estadísticas por método, firmas y tiempos entre el atascamiento y la falla.
+- [`resultados/violaciones_limites.md`](resultados/violaciones_limites.md), las 950 violaciones aparentes del verificador, todas a menos de $10^{-12}$ del límite por residuos de redondeo; la carga nunca salió de $[D_{\min}, D_{\max}]$.
+- [`resultados/trazas/final/verificacion_limites.md`](resultados/trazas/final/verificacion_limites.md), reporte del verificador.
+- Trazas del anexo, en vista compacta con la sección de verdad: [`mcts_18_episodio_0.txt`](resultados/anexo_trazas/mcts_18_episodio_0.txt), [`mcts_19_episodio_0.txt`](resultados/anexo_trazas/mcts_19_episodio_0.txt) y [`voraz_20_episodio_11.txt`](resultados/anexo_trazas/voraz_20_episodio_11.txt).
+
+![Modos de falla por escenario](figuras/resultados_por_escenario.png)
+
+![Episodio con falla de MCTS en el escenario 18](figuras/traza_escenario18.png)
+
+Comandos que reproducen estos resultados a partir de las trazas, sin volver a simular.
+
+```bash
+python scripts/tabla_principal.py final                     # resultados/tabla_principal_final.md
+python scripts/resumen_informe.py                           # resultados/resumen_informe.md
+python scripts/verificar_limites.py resultados/trazas/final # resultados/trazas/final/verificacion_limites.md
+python scripts/analizar_violaciones.py                      # resultados/violaciones_limites.md
+python scripts/figura_resultados_por_escenario.py           # figuras/resultados_por_escenario.png y .pdf
+python scripts/figura_traza_escenario18.py                  # figuras/traza_escenario18.png y .pdf
+python scripts/leer_traza.py resultados/trazas/final/mcts_18.jsonl.gz --episodio 0 --con-verdad --compacta > resultados/anexo_trazas/mcts_18_episodio_0.txt
 ```
 
 ## Figuras
@@ -184,7 +226,7 @@ Marginal de $\theta$ al final de cada episodio en cinco escenarios de desarrollo
 | `src/caldera/demostracion.py` | Modo de demostración | A§11 |
 | `tests/` | Pruebas de pytest. `tests/datos/regresion_lazo.json` guarda la referencia bit a bit | 8, C§8, P§11 |
 | `scripts/` | Figuras, mediciones y división, con matplotlib y fuera del modelo | — |
-| `resultados/` | Mediciones de P§10, E§8 y A§15, y verificaciones en los escenarios de desarrollo | P§10, E§8, A§15 |
+| `resultados/` | Mediciones de P§10, E§8 y A§15, verificaciones en los escenarios de desarrollo, y la corrida final: trazas en `trazas/final/`, registros de la corrida, tabla principal, resumen para el informe, análisis de las violaciones aparentes y trazas del anexo en `anexo_trazas/` | P§10, E§8, A§13, A§15 |
 | `docs/` | Especificaciones, notación, cambios respecto al avance y registro de uso de IA | — |
 
 ## Trazabilidad de las ecuaciones
