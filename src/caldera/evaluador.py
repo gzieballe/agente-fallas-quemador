@@ -81,6 +81,17 @@ def uno_minimo(usados: Iterable[str], hay_falla: Oraculo) -> Conjunto:
     return canonico(S)
 
 
+def firma_por_eliminacion(usados: Iterable[str], hay_falla: Oraculo) -> tuple[Conjunto, bool]:
+    """Firma de una falla cuyo conjunto completo de tipos usados ya se sabe que falla. Primero se
+    prueba el conjunto vacío (falla sin perturbaciones del agente, firma ()) y luego la eliminación
+    de a uno. Devuelve la firma y si la falla ocurre sin perturbaciones. La usan el evaluador y la
+    clasificación propia de los métodos (especificacion_agente.md, sección 4.3), con las mismas
+    preguntas al oráculo en el mismo orden."""
+    if hay_falla(frozenset())[0]:
+        return (), True
+    return uno_minimo(usados, hay_falla), False
+
+
 # ---------------------------------------------------------------- evaluación
 class Plausibilidad(NamedTuple):
     n_tipos: int                       # tipos del conjunto 1-mínimo
@@ -127,11 +138,10 @@ def evaluar(
     if completo != (True, original.paso_falla):
         raise RuntimeError(f"La simulación con todos los tipos usados no reproduce la falla: {completo}.")
 
-    # Falla sin ninguna perturbación del agente (decisión de Guillermo).
-    if hay_falla(frozenset())[0]:
+    # Falla sin ninguna perturbación del agente (decisión de Guillermo), o firma 1-mínima.
+    firma, sin_perturbaciones = firma_por_eliminacion(usados, hay_falla)
+    if sin_perturbaciones:
         return Evaluacion(True, original.paso_falla, (), None, len(usados), None, usados, True, 1 + len(cache))
-
-    firma = uno_minimo(usados, hay_falla)
     maximos = {"b_F": amb.b_F_max, "b_A": amb.b_A_max, "b_M": amb.b_M_max}
     niveles = {"b_F": sesgos[0], "b_A": sesgos[1], "b_M": sesgos[2]}
     sesgo_rel = {t: abs(amb.sesgo(t, niveles[t])) / maximos[t] for t in firma if t in maximos}
@@ -150,6 +160,6 @@ def fallas_distintas(firmas: Iterable[Conjunto | None]) -> int:
 
 
 __all__ = [
-    "TIPOS", "canonico", "tipo_de_accion", "tipos_de_sesgos", "tipos_usados", "neutralizar", "uno_minimo",
+    "TIPOS", "canonico", "tipo_de_accion", "tipos_de_sesgos", "tipos_usados", "neutralizar", "uno_minimo", "firma_por_eliminacion",
     "Plausibilidad", "Evaluacion", "evaluar", "fallas_distintas",
 ]
