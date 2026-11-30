@@ -166,7 +166,8 @@ Símbolos de la especificación que no son variables del modelo. Aparecen en las
 | $T_{90}$ | Tiempo en que el analizador completa el 90 % de su respuesta a un escalón, con $\tau_M = T_{90}/\ln 10$ | s | — |
 | $V$ | Volumen del hogar | $\mathrm{m^3}$ | — |
 | $Q$ | Caudal volumétrico de gases a través del hogar, con $\tau_H = V/Q$ | $\mathrm{m^3/s}$ | — |
-| $z(t)$ | Salida de un bloque de primer orden cualquiera, en la prueba 3 | según el bloque | `z` |
+| $z(t)$ | Salida de un bloque de primer orden cualquiera | según el bloque | `z` |
+| $v$ | Entrada de un bloque de primer orden cualquiera | según el bloque | `entrada` |
 | $z_{\mathrm{inicial}}$ | Valor de $z$ antes del escalón | según el bloque | `z_inicial` |
 | $z_{\mathrm{final}}$ | Valor al que tiende $z$ después del escalón | según el bloque | `z_final` |
 
