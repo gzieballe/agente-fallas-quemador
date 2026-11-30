@@ -317,7 +317,7 @@ def jugar_escenario(
             if estado.paso_falla is not None:
                 pasos_hasta = pres.usado
                 firma_propia, agotado = None, False
-                anotar("falla", {"episodio": j, "paso_falla": estado.paso_falla})
+                anotar("falla", {"episodio": j, "paso_falla": estado.paso_falla, "presupuesto_usado": pasos_hasta})
                 if estima:
                     try:
                         t0 = time.perf_counter()
