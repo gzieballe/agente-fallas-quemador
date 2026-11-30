@@ -115,7 +115,9 @@ def tabla_markdown(resumenes: dict, conjunto: str, escenarios_esperados: list[in
     tam, mcts = [], []
     for i in completos:
         a, b = resumenes[("mcts", i)].firmas, resumenes[("aleatorio", i)].firmas
-        for firma in a | b:
+        # Orden determinista (tamaño y luego nombre): el orden de un conjunto depende de
+        # PYTHONHASHSEED y alteraría las permutaciones de la prueba de Spearman.
+        for firma in sorted(a | b, key=lambda f: (len(f), f)):
             tam.append(len(firma))
             mcts.append(1 if firma in a else 0)
     rng = np.random.default_rng(np.random.SeedSequence(semilla_maestra, spawn_key=CLAVE_ANALISIS))

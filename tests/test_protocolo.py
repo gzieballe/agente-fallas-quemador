@@ -99,3 +99,25 @@ def test_correr_se_niega_sin_etiqueta():
                        capture_output=True, text=True, encoding="utf-8")
     assert r.returncode != 0 and "entornocongelado" in r.stderr
     assert not (RAIZ / "resultados" / "trazas" / "final").exists()
+
+
+def test_tabla_principal_no_depende_de_pythonhashseed():
+    """La tabla principal de la corrida final es la misma con distintos PYTHONHASHSEED, porque las
+    firmas de la hipótesis secundaria se recorren en un orden determinista."""
+    import os
+
+    carpeta = RAIZ / "resultados" / "trazas" / "final"
+    if not any(carpeta.glob("*.jsonl.gz")):
+        pytest.skip("No hay trazas de la corrida final.")
+    codigo = ("import sys; sys.path.insert(0, 'src'); sys.stdout.reconfigure(encoding='utf-8')\n"
+              "from caldera.tabla import resumir_carpeta, tabla_markdown\n"
+              "from caldera.escenarios import leer_division, RESERVADO\n"
+              "e = sorted(i for i, c in leer_division().items() if c == RESERVADO)\n"
+              "print(tabla_markdown(resumir_carpeta('resultados/trazas/final'), 'final', e, 19990102))")
+    salidas = []
+    for semilla in ("0", "1", "12345"):
+        env = dict(os.environ, PYTHONHASHSEED=semilla)
+        salidas.append(subprocess.run([sys.executable, "-c", codigo], cwd=RAIZ, env=env, capture_output=True,
+                                      text=True, encoding="utf-8", check=True).stdout)
+    assert salidas[0] == salidas[1] == salidas[2]
+    assert "**Secundaria.**" in salidas[0]
