@@ -1,7 +1,9 @@
 # Especificación del agente, las líneas base y el protocolo experimental
 
-Versión 1.1 · Guillermo Zieballe Jarpa · Proyecto semestral 2026, agente de búsqueda de fallas en un controlador de quemador
+Versión 1.2 · Guillermo Zieballe Jarpa · Proyecto semestral 2026, agente de búsqueda de fallas en un controlador de quemador
 
+> **Cambios en la versión 1.2.** $K$ pasa de 6 a 20 y $J = 1$ se mantiene. Con $K = 6$ y hasta seis acciones disponibles, MCTS probaba cada acción de la raíz una sola vez y no construía árbol. La comparación entre métodos es justa por el presupuesto total, igual para todos, y no por un costo igual por decisión (secciones 5, 8.2, 15 y 18). La firma vacía, de una falla sin perturbaciones del agente, se excluye de la regla de novedad y el escenario se reporta como defectuoso (sección 3.3). Decidido por Guillermo el 29 de noviembre de 2026, antes de cualquier búsqueda.
+>
 > **Cambios en la versión 1.1.** Por el tiempo disponible no hay ajuste. $K = 6$ y $J = 1$ se fijan antes de cualquier búsqueda, con igual costo de planificación por decisión (sección 8). La corrida final se hace primero en los 15 escenarios reservados, donde se contrastan las hipótesis, y después, con la misma configuración, en los 35 de desarrollo como replicación, que no entra en las pruebas de hipótesis y se reporta como parcial si el tiempo no alcanza. La etiqueta `agentecongelado` deja de ser necesaria, porque todo queda congelado en `entornocongelado` (sección 9). Se ajustan en consecuencia las secciones 1, 5, 6, 15, 18 y 19. Decidido por Guillermo el 29 de noviembre de 2026, antes de cualquier búsqueda.
 
 Este documento especifica el agente MCTS, la búsqueda voraz, el muestreo aleatorio, el presupuesto, la configuración, el congelamiento, las trazas, el modo de demostración, la verificación de los límites de actuación y las hipótesis. Complementa a `docs/especificacion_planta.md` v1.2, `docs/especificacion_controlador.md` v1.1, `docs/especificacion_perturbaciones.md` v1.2 y `docs/especificacion_estimacion.md` v1.1, que siguen vigentes. La notación sigue `docs/notacion.md`, y la sección 14 lista los símbolos nuevos.
@@ -43,6 +45,8 @@ El mínimo se toma sobre todos los pasos de la simulación interna.
 ### 3.3 Regla de novedad
 
 El método mantiene una lista de las firmas de las fallas que ya encontró en el escenario (sección 4.3). Si una simulación interna llega a la falla ($\min m_k < 0$) y el conjunto de tipos de perturbación usados, contando los ya usados en el episodio real hasta ese momento y los usados en la simulación, contiene alguna firma conocida, su recompensa es $r = 0$.
+
+La firma vacía, de una falla que ocurre sin ninguna perturbación del agente (sección 7.3 de la especificación de perturbaciones), no entra en la lista de firmas conocidas ni en la regla de novedad, porque estaría contenida en cualquier conjunto y anularía la recompensa de toda falla posterior. El escenario en que aparece se reporta como defectuoso.
 
 ### 3.4 Uso común
 
@@ -92,7 +96,7 @@ En cada instante de decisión se repite $K$ veces el ciclo de selección, expans
 | Decisión inicial | Los tres sesgos son tres niveles del árbol, $b_F$, $b_A$ y $b_M$, de 5 opciones cada uno, seguidos de la primera acción |
 | $C_{\mathrm{p}}$ | $1/\sqrt{2}$, fijo |
 | $T_{\mathrm{hor}}$ | 120 s, fijo |
-| $K$ | 6, fijo (sección 8) |
+| $K$ | 20, fijo (sección 8) |
 
 ---
 
@@ -125,14 +129,14 @@ En cada instante de decisión se repite $K$ veces el ciclo de selección, expans
 
 ### 8.2 Configuración sin ajuste
 
-No hay ajuste. $K$ y $J$ se fijan antes de cualquier búsqueda, con igual costo de planificación por decisión.
+No hay ajuste. $K$ y $J$ se fijan antes de cualquier búsqueda. La comparación entre métodos es justa porque todos tienen el mismo presupuesto total $B$ (sección 2), no porque gasten lo mismo en cada decisión.
 
 | Método | Parámetro | Valor |
 |---|---|---|
-| MCTS | $K$ | 6 |
+| MCTS | $K$ | 20 |
 | Búsqueda voraz | $J$ | 1 |
 
-Con $K = 6$, MCTS simula seis trayectorias de $T_{\mathrm{hor}}$ por decisión. Con $J = 1$, la búsqueda voraz simula una trayectoria de $T_{\mathrm{hor}}$ por cada acción disponible, que son a lo más seis. El muestreo aleatorio no tiene parámetros.
+Con $K = 20$, MCTS simula veinte trayectorias de $T_{\mathrm{hor}}$ por decisión, lo que le permite probar cada acción de la raíz y profundizar en las más prometedoras. Con $K = 6$ y hasta seis acciones disponibles, cada acción de la raíz recibiría una sola simulación y no habría árbol. Con $J = 1$, la búsqueda voraz simula una trayectoria de $T_{\mathrm{hor}}$ por cada acción disponible, que son a lo más seis. Cuanto más planifica un método, menos episodios reales juega con el mismo presupuesto (supuesto 1 de la sección 18). El muestreo aleatorio no tiene parámetros.
 
 ### 8.3 Corrida final
 
@@ -213,7 +217,7 @@ $J$, $T_{\mathrm{hor}}$ y $C_{\mathrm{p}}$ se eligieron para no chocar con $M_k$
 
 Con pruebas sintéticas y sin búsquedas sobre escenarios, o con un único episodio de un escenario de desarrollo con presupuesto reducido usado solo para medir tiempo.
 
-1. Tiempo por decisión de MCTS con $K = 6$ y de la voraz con $J = 1$, separando simulación y lógica.
+1. Tiempo por decisión de MCTS con $K = 20$ y de la voraz con $J = 1$, separando simulación y lógica.
 2. Proyección del tiempo de la corrida final y de la replicación con los 2 núcleos disponibles.
 3. Tiempo de un episodio en el modo de demostración.
 
@@ -261,7 +265,7 @@ Los criterios se fijan antes de implementar. Si alguno no se cumple, se reporta 
 3. $T_{\mathrm{hor}} = 120$ s. Los métodos no planifican más allá de 2 minutos, así que no anticipan procesos más lentos, como la saturación de la corrección integral.
 4. La regla de novedad es una aproximación. Contener una firma conocida no garantiza repetir esa falla.
 5. Se planifica con la estimación puntual (equivalencia cierta).
-6. No hay ajuste. $K$ y $J$ se fijan sin explorar otros valores, por el tiempo disponible, con igual costo de planificación por decisión.
+6. No hay ajuste. $K = 20$ y $J = 1$ se fijan sin explorar otros valores, por el tiempo disponible. La comparación es justa por el presupuesto total, no por el costo por decisión.
 7. El despliegue de MCTS es aleatorio uniforme, y la voraz continúa con "no perturbar".
 8. La corrida final usa solo los 15 escenarios reservados, y las hipótesis se contrastan con ellos. La replicación en los 35 de desarrollo es descriptiva y puede quedar parcial.
 
@@ -274,7 +278,7 @@ Los criterios se fijan antes de implementar. Si alguno no se cumple, se reporta 
 3. **Precisión, hipótesis.** El avance planteaba una pregunta sin hipótesis cuantitativa. Se fijan la hipótesis principal y la secundaria de la sección 13, antes de cualquier búsqueda.
 4. **Precisión, congelamiento.** El pendiente "Congelamiento" se resuelve con la etiqueta `entornocongelado` (sección 9).
 5. **Precisión, diversidad de fallas.** El avance medía fallas distintas sin describir cómo el agente evita repetir la misma. Se agrega la regla de novedad de la sección 3.3.
-6. **Precisión, configuración sin ajuste.** El avance no describía un ajuste de los métodos. Por el tiempo disponible no hay ajuste, y $K = 6$ y $J = 1$ se fijan antes de cualquier búsqueda con igual costo de planificación por decisión. La corrida final se hace en los 15 escenarios reservados, donde se contrastan las hipótesis, y después en los 35 de desarrollo como replicación, que no entra en las pruebas de hipótesis.
+6. **Precisión, configuración sin ajuste.** El avance no describía un ajuste de los métodos. Por el tiempo disponible no hay ajuste, y $K = 20$ y $J = 1$ se fijan antes de cualquier búsqueda. La comparación es justa por el presupuesto total. La corrida final se hace en los 15 escenarios reservados, donde se contrastan las hipótesis, y después en los 35 de desarrollo como replicación, que no entra en las pruebas de hipótesis.
 
 ---
 

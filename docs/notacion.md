@@ -140,7 +140,7 @@ Símbolos de `docs/especificacion_estimacion.md` v1.1, sección 10.
 
 ## Agente y protocolo
 
-Símbolos de `docs/especificacion_agente.md` v1.1, sección 14. $J$, $T_{\mathrm{hor}}$ y $C_{\mathrm{p}}$ se eligieron para no chocar con $M_k$, $H_k$ y $c_k$ de la planta.
+Símbolos de `docs/especificacion_agente.md` v1.2, sección 14. $J$, $T_{\mathrm{hor}}$ y $C_{\mathrm{p}}$ se eligieron para no chocar con $M_k$, $H_k$ y $c_k$ de la planta.
 
 | Símbolo | Significado | Unidad | Nombre en el código |
 |---|---|---|---|
