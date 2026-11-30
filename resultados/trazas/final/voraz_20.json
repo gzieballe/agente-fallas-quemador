@@ -1,0 +1,58 @@
+{
+ "metodo": "voraz",
+ "escenario": 20,
+ "conjunto": "final",
+ "fallas_distintas": 1,
+ "episodios_completos": 24,
+ "pasos_hasta_primera_falla": 2831402,
+ "fallas": [
+  {
+   "episodio": 11,
+   "paso_falla": 1300,
+   "pasos_presupuesto": 2831402,
+   "firma": [
+    "c",
+    "b_F",
+    "b_A",
+    "b_M",
+    "s",
+    "D_ag"
+   ],
+   "firma_propia": [
+    "c",
+    "b_F",
+    "b_A",
+    "b_M",
+    "s",
+    "D_ag"
+   ],
+   "n_tipos_usados": 6,
+   "plausibilidad": {
+    "n_tipos": 6,
+    "sesgo_relativo": {
+     "b_F": 1.0,
+     "b_A": 1.0,
+     "b_M": 1.0
+    }
+   },
+   "tiempo_atasco_falla": 20.0
+  }
+ ],
+ "escenario_defectuoso": false,
+ "presupuesto": {
+  "B": 6000000,
+  "usado": 6000000,
+  "real": 142401,
+  "interno": 5815599,
+  "clasificacion": 42000
+ },
+ "tiempos_s": {
+  "estimacion": 11.050707494956441,
+  "simulacion_interna": 168.29563650593627,
+  "planificacion": 174.2145822996972,
+  "simulacion_real": 4.193964703590609,
+  "clasificacion_propia": 1.1077708000084385,
+  "evaluador": 1.044238500064239
+ },
+ "tiempo_total_s": 192.95220719999634
+}

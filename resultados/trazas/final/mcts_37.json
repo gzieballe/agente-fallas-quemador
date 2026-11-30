@@ -1,0 +1,48 @@
+{
+ "metodo": "mcts",
+ "escenario": 37,
+ "conjunto": "final",
+ "fallas_distintas": 1,
+ "episodios_completos": 4,
+ "pasos_hasta_primera_falla": 5402042,
+ "fallas": [
+  {
+   "episodio": 3,
+   "paso_falla": 5017,
+   "pasos_presupuesto": 5402042,
+   "firma": [
+    "c",
+    "s",
+    "D_ag"
+   ],
+   "firma_propia": [
+    "c",
+    "s",
+    "D_ag"
+   ],
+   "n_tipos_usados": 6,
+   "plausibilidad": {
+    "n_tipos": 3,
+    "sesgo_relativo": {}
+   },
+   "tiempo_atasco_falla": 491.70000000000005
+  }
+ ],
+ "escenario_defectuoso": false,
+ "presupuesto": {
+  "B": 6000000,
+  "usado": 6000000,
+  "real": 25018,
+  "interno": 5935925,
+  "clasificacion": 39057
+ },
+ "tiempos_s": {
+  "estimacion": 1.7564720010850579,
+  "simulacion_interna": 170.47713857726194,
+  "planificacion": 177.04838689998724,
+  "simulacion_real": 0.7094999001128599,
+  "clasificacion_propia": 1.1203609000658616,
+  "evaluador": 1.2545496999518946
+ },
+ "tiempo_total_s": 182.10911969991866
+}

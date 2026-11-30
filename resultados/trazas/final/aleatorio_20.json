@@ -1,0 +1,246 @@
+{
+ "metodo": "aleatorio",
+ "escenario": 20,
+ "conjunto": "final",
+ "fallas_distintas": 2,
+ "episodios_completos": 1003,
+ "pasos_hasta_primera_falla": 755605,
+ "fallas": [
+  {
+   "episodio": 125,
+   "paso_falla": 5604,
+   "pasos_presupuesto": 755605,
+   "firma": [
+    "c",
+    "b_A",
+    "s",
+    "D_ag"
+   ],
+   "firma_propia": null,
+   "n_tipos_usados": 5,
+   "plausibilidad": {
+    "n_tipos": 4,
+    "sesgo_relativo": {
+     "b_A": 1.0
+    }
+   },
+   "tiempo_atasco_falla": 560.4
+  },
+  {
+   "episodio": 277,
+   "paso_falla": 3099,
+   "pasos_presupuesto": 1664705,
+   "firma": [
+    "c",
+    "b_A",
+    "s",
+    "D_ag"
+   ],
+   "firma_propia": null,
+   "n_tipos_usados": 5,
+   "plausibilidad": {
+    "n_tipos": 4,
+    "sesgo_relativo": {
+     "b_A": 0.5
+    }
+   },
+   "tiempo_atasco_falla": 259.90000000000003
+  },
+  {
+   "episodio": 341,
+   "paso_falla": 5209,
+   "pasos_presupuesto": 2047915,
+   "firma": [
+    "c",
+    "b_A",
+    "s",
+    "D_ag"
+   ],
+   "firma_propia": null,
+   "n_tipos_usados": 6,
+   "plausibilidad": {
+    "n_tipos": 4,
+    "sesgo_relativo": {
+     "b_A": 1.0
+    }
+   },
+   "tiempo_atasco_falla": 500.90000000000003
+  },
+  {
+   "episodio": 358,
+   "paso_falla": 4155,
+   "pasos_presupuesto": 2148071,
+   "firma": [
+    "c",
+    "b_A",
+    "s",
+    "D_ag"
+   ],
+   "firma_propia": null,
+   "n_tipos_usados": 6,
+   "plausibilidad": {
+    "n_tipos": 4,
+    "sesgo_relativo": {
+     "b_A": 0.5
+    }
+   },
+   "tiempo_atasco_falla": 405.5
+  },
+  {
+   "episodio": 630,
+   "paso_falla": 2494,
+   "pasos_presupuesto": 3776566,
+   "firma": [
+    "c",
+    "b_A",
+    "b_M",
+    "s",
+    "D_ag"
+   ],
+   "firma_propia": null,
+   "n_tipos_usados": 6,
+   "plausibilidad": {
+    "n_tipos": 5,
+    "sesgo_relativo": {
+     "b_A": 1.0,
+     "b_M": 0.5
+    }
+   },
+   "tiempo_atasco_falla": 249.4
+  },
+  {
+   "episodio": 634,
+   "paso_falla": 2522,
+   "pasos_presupuesto": 3797089,
+   "firma": [
+    "c",
+    "b_A",
+    "s",
+    "D_ag"
+   ],
+   "firma_propia": null,
+   "n_tipos_usados": 6,
+   "plausibilidad": {
+    "n_tipos": 4,
+    "sesgo_relativo": {
+     "b_A": 1.0
+    }
+   },
+   "tiempo_atasco_falla": 252.20000000000002
+  },
+  {
+   "episodio": 731,
+   "paso_falla": 3105,
+   "pasos_presupuesto": 4376195,
+   "firma": [
+    "c",
+    "b_A",
+    "s",
+    "D_ag"
+   ],
+   "firma_propia": null,
+   "n_tipos_usados": 5,
+   "plausibilidad": {
+    "n_tipos": 4,
+    "sesgo_relativo": {
+     "b_A": 1.0
+    }
+   },
+   "tiempo_atasco_falla": 180.5
+  },
+  {
+   "episodio": 805,
+   "paso_falla": 3300,
+   "pasos_presupuesto": 4817496,
+   "firma": [
+    "c",
+    "b_A",
+    "s",
+    "D_ag"
+   ],
+   "firma_propia": null,
+   "n_tipos_usados": 5,
+   "plausibilidad": {
+    "n_tipos": 4,
+    "sesgo_relativo": {
+     "b_A": 0.5
+    }
+   },
+   "tiempo_atasco_falla": 330.0
+  },
+  {
+   "episodio": 854,
+   "paso_falla": 5593,
+   "pasos_presupuesto": 5111090,
+   "firma": [
+    "c",
+    "b_A",
+    "s",
+    "D_ag"
+   ],
+   "firma_propia": null,
+   "n_tipos_usados": 6,
+   "plausibilidad": {
+    "n_tipos": 4,
+    "sesgo_relativo": {
+     "b_A": 1.0
+    }
+   },
+   "tiempo_atasco_falla": 449.3
+  },
+  {
+   "episodio": 890,
+   "paso_falla": 3028,
+   "pasos_presupuesto": 5324119,
+   "firma": [
+    "c",
+    "b_A",
+    "s",
+    "D_ag"
+   ],
+   "firma_propia": null,
+   "n_tipos_usados": 5,
+   "plausibilidad": {
+    "n_tipos": 4,
+    "sesgo_relativo": {
+     "b_A": 1.0
+    }
+   },
+   "tiempo_atasco_falla": 192.8
+  },
+  {
+   "episodio": 903,
+   "paso_falla": 4500,
+   "pasos_presupuesto": 5400620,
+   "firma": [
+    "c",
+    "b_A",
+    "s",
+    "D_ag"
+   ],
+   "firma_propia": null,
+   "n_tipos_usados": 5,
+   "plausibilidad": {
+    "n_tipos": 4,
+    "sesgo_relativo": {
+     "b_A": 1.0
+    }
+   },
+   "tiempo_atasco_falla": 430.0
+  }
+ ],
+ "escenario_defectuoso": false,
+ "presupuesto": {
+  "B": 6000000,
+  "usado": 6000000,
+  "real": 6000000,
+  "interno": 0,
+  "clasificacion": 0
+ },
+ "tiempos_s": {
+  "planificacion": 1.2959180957404897,
+  "simulacion_real": 178.16697257128544,
+  "evaluador": 15.52383240009658
+ },
+ "tiempo_total_s": 214.0297343999846
+}

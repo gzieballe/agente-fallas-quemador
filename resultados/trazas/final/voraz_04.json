@@ -1,0 +1,24 @@
+{
+ "metodo": "voraz",
+ "escenario": 4,
+ "conjunto": "final",
+ "fallas_distintas": 0,
+ "episodios_completos": 25,
+ "pasos_hasta_primera_falla": null,
+ "fallas": [],
+ "escenario_defectuoso": false,
+ "presupuesto": {
+  "B": 6000000,
+  "usado": 6000000,
+  "real": 151100,
+  "interno": 5848900,
+  "clasificacion": 0
+ },
+ "tiempos_s": {
+  "estimacion": 11.115681907976978,
+  "simulacion_interna": 147.08745760133024,
+  "planificacion": 152.46619779674802,
+  "simulacion_real": 3.864388400921598
+ },
+ "tiempo_total_s": 168.74771299993154
+}

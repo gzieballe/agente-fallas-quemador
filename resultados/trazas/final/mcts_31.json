@@ -1,0 +1,24 @@
+{
+ "metodo": "mcts",
+ "escenario": 31,
+ "conjunto": "final",
+ "fallas_distintas": 0,
+ "episodios_completos": 4,
+ "pasos_hasta_primera_falla": null,
+ "fallas": [],
+ "escenario_defectuoso": false,
+ "presupuesto": {
+  "B": 6000000,
+  "usado": 6000000,
+  "real": 25600,
+  "interno": 5974400,
+  "clasificacion": 0
+ },
+ "tiempos_s": {
+  "estimacion": 1.9930262002162635,
+  "simulacion_interna": 167.5456741845701,
+  "planificacion": 174.9298202993814,
+  "simulacion_real": 0.720337399514392
+ },
+ "tiempo_total_s": 177.89977580006234
+}

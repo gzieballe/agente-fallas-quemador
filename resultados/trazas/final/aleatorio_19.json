@@ -1,0 +1,22 @@
+{
+ "metodo": "aleatorio",
+ "escenario": 19,
+ "conjunto": "final",
+ "fallas_distintas": 0,
+ "episodios_completos": 1000,
+ "pasos_hasta_primera_falla": null,
+ "fallas": [],
+ "escenario_defectuoso": false,
+ "presupuesto": {
+  "B": 6000000,
+  "usado": 6000000,
+  "real": 6000000,
+  "interno": 0,
+  "clasificacion": 0
+ },
+ "tiempos_s": {
+  "planificacion": 1.0605156917590648,
+  "simulacion_real": 156.78051858127583
+ },
+ "tiempo_total_s": 175.25825189996976
+}

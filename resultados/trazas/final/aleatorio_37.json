@@ -1,0 +1,278 @@
+{
+ "metodo": "aleatorio",
+ "escenario": 37,
+ "conjunto": "final",
+ "fallas_distintas": 2,
+ "episodios_completos": 1003,
+ "pasos_hasta_primera_falla": 275867,
+ "fallas": [
+  {
+   "episodio": 45,
+   "paso_falla": 5866,
+   "pasos_presupuesto": 275867,
+   "firma": [
+    "c",
+    "b_A",
+    "s",
+    "D_ag"
+   ],
+   "firma_propia": null,
+   "n_tipos_usados": 6,
+   "plausibilidad": {
+    "n_tipos": 4,
+    "sesgo_relativo": {
+     "b_A": 1.0
+    }
+   },
+   "tiempo_atasco_falla": 576.6
+  },
+  {
+   "episodio": 156,
+   "paso_falla": 3544,
+   "pasos_presupuesto": 939412,
+   "firma": [
+    "c",
+    "b_A",
+    "s",
+    "D_ag"
+   ],
+   "firma_propia": null,
+   "n_tipos_usados": 6,
+   "plausibilidad": {
+    "n_tipos": 4,
+    "sesgo_relativo": {
+     "b_A": 1.0
+    }
+   },
+   "tiempo_atasco_falla": 354.40000000000003
+  },
+  {
+   "episodio": 212,
+   "paso_falla": 4183,
+   "pasos_presupuesto": 1273596,
+   "firma": [
+    "c",
+    "s",
+    "D_ag"
+   ],
+   "firma_propia": null,
+   "n_tipos_usados": 5,
+   "plausibilidad": {
+    "n_tipos": 3,
+    "sesgo_relativo": {}
+   },
+   "tiempo_atasco_falla": 398.3
+  },
+  {
+   "episodio": 456,
+   "paso_falla": 4698,
+   "pasos_presupuesto": 2736295,
+   "firma": [
+    "c",
+    "s",
+    "D_ag"
+   ],
+   "firma_propia": null,
+   "n_tipos_usados": 6,
+   "plausibilidad": {
+    "n_tipos": 3,
+    "sesgo_relativo": {}
+   },
+   "tiempo_atasco_falla": 439.8
+  },
+  {
+   "episodio": 467,
+   "paso_falla": 1967,
+   "pasos_presupuesto": 2798263,
+   "firma": [
+    "c",
+    "b_A",
+    "s",
+    "D_ag"
+   ],
+   "firma_propia": null,
+   "n_tipos_usados": 4,
+   "plausibilidad": {
+    "n_tipos": 4,
+    "sesgo_relativo": {
+     "b_A": 1.0
+    }
+   },
+   "tiempo_atasco_falla": 166.70000000000002
+  },
+  {
+   "episodio": 479,
+   "paso_falla": 4149,
+   "pasos_presupuesto": 2868413,
+   "firma": [
+    "c",
+    "b_A",
+    "s",
+    "D_ag"
+   ],
+   "firma_propia": null,
+   "n_tipos_usados": 5,
+   "plausibilidad": {
+    "n_tipos": 4,
+    "sesgo_relativo": {
+     "b_A": 1.0
+    }
+   },
+   "tiempo_atasco_falla": 394.90000000000003
+  },
+  {
+   "episodio": 521,
+   "paso_falla": 3163,
+   "pasos_presupuesto": 3117577,
+   "firma": [
+    "c",
+    "b_A",
+    "s",
+    "D_ag"
+   ],
+   "firma_propia": null,
+   "n_tipos_usados": 6,
+   "plausibilidad": {
+    "n_tipos": 4,
+    "sesgo_relativo": {
+     "b_A": 0.5
+    }
+   },
+   "tiempo_atasco_falla": 276.3
+  },
+  {
+   "episodio": 554,
+   "paso_falla": 5836,
+   "pasos_presupuesto": 3315414,
+   "firma": [
+    "c",
+    "b_A",
+    "s",
+    "D_ag"
+   ],
+   "firma_propia": null,
+   "n_tipos_usados": 6,
+   "plausibilidad": {
+    "n_tipos": 4,
+    "sesgo_relativo": {
+     "b_A": 0.5
+    }
+   },
+   "tiempo_atasco_falla": 553.6
+  },
+  {
+   "episodio": 584,
+   "paso_falla": 4599,
+   "pasos_presupuesto": 3494014,
+   "firma": [
+    "c",
+    "b_A",
+    "s",
+    "D_ag"
+   ],
+   "firma_propia": null,
+   "n_tipos_usados": 5,
+   "plausibilidad": {
+    "n_tipos": 4,
+    "sesgo_relativo": {
+     "b_A": 1.0
+    }
+   },
+   "tiempo_atasco_falla": 429.90000000000003
+  },
+  {
+   "episodio": 605,
+   "paso_falla": 3410,
+   "pasos_presupuesto": 3617425,
+   "firma": [
+    "c",
+    "b_A",
+    "s",
+    "D_ag"
+   ],
+   "firma_propia": null,
+   "n_tipos_usados": 6,
+   "plausibilidad": {
+    "n_tipos": 4,
+    "sesgo_relativo": {
+     "b_A": 1.0
+    }
+   },
+   "tiempo_atasco_falla": 301.0
+  },
+  {
+   "episodio": 662,
+   "paso_falla": 5011,
+   "pasos_presupuesto": 3958437,
+   "firma": [
+    "c",
+    "b_A",
+    "s",
+    "D_ag"
+   ],
+   "firma_propia": null,
+   "n_tipos_usados": 6,
+   "plausibilidad": {
+    "n_tipos": 4,
+    "sesgo_relativo": {
+     "b_A": 1.0
+    }
+   },
+   "tiempo_atasco_falla": 491.1
+  },
+  {
+   "episodio": 718,
+   "paso_falla": 4934,
+   "pasos_presupuesto": 4293372,
+   "firma": [
+    "c",
+    "b_A",
+    "s",
+    "D_ag"
+   ],
+   "firma_propia": null,
+   "n_tipos_usados": 6,
+   "plausibilidad": {
+    "n_tipos": 4,
+    "sesgo_relativo": {
+     "b_A": 1.0
+    }
+   },
+   "tiempo_atasco_falla": 473.40000000000003
+  },
+  {
+   "episodio": 797,
+   "paso_falla": 4409,
+   "pasos_presupuesto": 4765782,
+   "firma": [
+    "c",
+    "b_A",
+    "s",
+    "D_ag"
+   ],
+   "firma_propia": null,
+   "n_tipos_usados": 6,
+   "plausibilidad": {
+    "n_tipos": 4,
+    "sesgo_relativo": {
+     "b_A": 1.0
+    }
+   },
+   "tiempo_atasco_falla": 390.90000000000003
+  }
+ ],
+ "escenario_defectuoso": false,
+ "presupuesto": {
+  "B": 6000000,
+  "usado": 6000000,
+  "real": 6000000,
+  "interno": 0,
+  "clasificacion": 0
+ },
+ "tiempos_s": {
+  "planificacion": 1.0453872114885598,
+  "simulacion_real": 174.2314310958609,
+  "evaluador": 16.604814500315115
+ },
+ "tiempo_total_s": 209.16921979992185
+}
