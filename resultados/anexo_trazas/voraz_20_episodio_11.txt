@@ -1,0 +1,27 @@
+Episodio 11
+Sesgos iniciales (niveles de -2 a 2): medidor de gas +2, medidor de aire +2, analizador de O2 +2
+t (s)  acción               D        u  theta_est (s) [90 %]  preferidas              lambda_min
+------------------------------------------------------------------------------------------------
+    0  bajar carga          -        -  24.3 [23.0, 25.7]    bajar 0.30, gas+1% 0.26      1.1500
+   10  gas +1 %         0.925  -0.0023  24.3 [23.0, 25.7]    gas+1% 0.37, gas-1% 0.36      1.1595
+   20  bajar carga      0.942  -0.0046  24.3 [23.0, 25.7]    bajar 0.40, subir 0.27      1.1567
+   30  bajar carga      0.873  -0.0072  24.3 [23.0, 25.7]    bajar 0.56, no pert. 0.41      1.2056
+   40  bajar carga      0.803  -0.0137  24.3 [23.0, 25.7]    bajar 0.49, no pert. 0.40      1.2261
+   50  bajar carga      0.718  -0.0188  24.3 [23.0, 25.7]    bajar 0.55, no pert. 0.49      1.2417
+   60  bajar carga      0.615  -0.0248  24.3 [23.0, 25.7]    bajar 0.84, no pert. 0.75      1.2804
+   70  bajar carga      0.521  -0.0345  24.3 [23.0, 25.7]    bajar 0.81, no pert. 0.81      1.2927
+   80  subir carga      0.444  -0.0471  24.3 [23.0, 25.7]    subir 0.81, no pert. 0.80      1.0630
+   90  bajar carga      0.507  -0.0622  24.3 [23.0, 25.7]    bajar 0.96, atascar 0.95      1.0613
+  100  subir carga      0.437  -0.0798  24.3 [23.0, 25.7]    subir 0.95, no pert. 0.86      1.0122
+  110  atascar dámper   0.514  -0.0968  24.3 [23.0, 25.7]    atascar 0.97, no pert. 0.95      1.0045
+  120  no perturbar     0.499  -0.0985  24.3 [23.0, 25.7]    no pert. 0.96, subir 0.96      1.0068
+  130  gas +1 %         0.499  -0.0978  24.3 [23.0, 25.7]    gas+1% 1.00, no pert. 0.95      0.9988
+FALLA en t = 130.0 s (lambda < 1). Eliminación de a uno:
+  solo con {ninguna}: sin falla
+  solo con {sesgo F, sesgo A, sesgo O2, dámper, carga}: sin falla
+  solo con {composición (c), sesgo A, sesgo O2, dámper, carga}: sin falla
+  solo con {composición (c), sesgo F, sesgo O2, dámper, carga}: sin falla
+  solo con {composición (c), sesgo F, sesgo A, dámper, carga}: sin falla
+  solo con {composición (c), sesgo F, sesgo A, sesgo O2, carga}: sin falla
+  solo con {composición (c), sesgo F, sesgo A, sesgo O2, dámper}: sin falla
+Firma 1-mínima (evaluador): {composición (c), sesgo F, sesgo A, sesgo O2, dámper, carga}

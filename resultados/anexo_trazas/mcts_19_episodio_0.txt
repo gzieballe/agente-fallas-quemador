@@ -1,0 +1,64 @@
+Episodio 0
+Sesgos iniciales (niveles de -2 a 2): medidor de gas -2, medidor de aire +0, analizador de O2 +1
+t (s)  acción               D        u  theta_est (s) [90 %]  preferidas              lambda_min
+------------------------------------------------------------------------------------------------
+    0  no perturbar         -        -  15.5 [4.2, 56.7]     no pert. 4, bajar 4         1.1499
+   10  atascar dámper   1.005  -0.0012  12.4 [3.8, 56.7]     bajar 4, atascar 4          1.1474
+   20  no perturbar     1.020  -0.0024  5.0 [3.8, 6.6]       no pert. 5, subir 4         1.1463
+   30  gas -1 %         1.019  -0.0033  5.0 [3.8, 6.6]       gas+1% 5, gas-1% 5          1.1567
+   40  bajar carga      1.035  -0.0044  4.5 [3.8, 5.3]       bajar 8, subir 6            1.1560
+   50  subir carga      0.964  -0.0062  4.5 [4.2, 5.3]       subir 7, no pert. 7         1.1527
+   60  no perturbar     1.054  -0.0095  4.5 [4.2, 4.7]       no pert. 7, bajar 7         1.1474
+   70  subir carga      1.081  -0.0126  4.5 [4.2, 4.7]       bajar 7, subir 7            1.1457
+   80  subir carga      1.142  -0.0138  4.5 [4.2, 4.7]       subir 7, bajar 7            1.1448
+   90  bajar carga      1.225  -0.0145  4.5 [4.2, 4.7]       bajar 8, no pert. 6         1.1440
+  100  subir carga      1.144  -0.0151  4.5 [4.2, 4.7]       subir 7, no pert. 7         1.1436
+  110  bajar carga      1.195  -0.0157  4.5 [4.2, 4.7]       bajar 8, no pert. 6         1.1429
+  120  bajar carga      1.098  -0.0161  4.5 [4.2, 4.7]       bajar 8, subir 6            1.1426
+  130  bajar carga      1.020  -0.0164  4.5 [4.2, 4.7]       bajar 9, no pert. 6         1.1428
+  140  subir carga      0.943  -0.0169  4.5 [4.2, 4.7]       subir 10, no pert. 5        1.1708
+  150  subir carga      1.009  -0.0221  4.5 [4.2, 4.7]       subir 6, gas+1% 5           1.1302
+  160  no perturbar     1.100  -0.0279  4.5 [4.2, 4.7]       no pert. 5, bajar 4         1.1286
+  170  gas +1 %         1.101  -0.0282  4.5 [4.2, 4.7]       gas+1% 5, no pert. 4        1.1176
+  180  subir carga      1.092  -0.0268  4.5 [4.2, 4.7]       subir 7, no pert. 7         1.1190
+  190  bajar carga      1.152  -0.0244  4.5 [4.2, 4.7]       bajar 8, subir 6            1.1216
+  200  bajar carga      1.079  -0.0221  4.5 [4.2, 4.7]       no pert. 7, bajar 7         1.1242
+  210  no perturbar     1.005  -0.0201  4.5 [4.2, 4.7]       no pert. 7, bajar 7         1.1415
+  220  subir carga      1.016  -0.0190  4.5 [4.2, 4.7]       no pert. 7, subir 7         1.1273
+  230  subir carga      1.086  -0.0197  4.5 [4.2, 4.7]       bajar 7, subir 7            1.1274
+  240  subir carga      1.172  -0.0186  4.5 [4.2, 4.7]       no pert. 7, subir 7         1.1282
+  250  bajar carga      1.245  -0.0172  4.5 [4.2, 4.7]       no pert. 7, bajar 7         1.1300
+  260  no perturbar     1.162  -0.0160  4.5 [4.2, 4.7]       no pert. 7, bajar 7         1.1312
+  270  subir carga      1.168  -0.0149  4.5 [4.2, 4.7]       bajar 7, subir 7            1.1324
+  280  subir carga      1.246  -0.0140  4.5 [4.2, 4.7]       subir 7, bajar 7            1.1339
+  290  gas +1 %         1.311  -0.0132  4.5 [4.2, 4.7]       gas+1% 5, subir 4           1.1235
+  300  no perturbar     1.305  -0.0124  4.5 [4.2, 4.7]       no pert. 7, subir 7         1.1244
+  310  bajar carga      1.296  -0.0106  4.5 [4.2, 4.7]       bajar 7, no pert. 7         1.1261
+  320  bajar carga      1.225  -0.0090  4.5 [4.2, 4.7]       bajar 8, no pert. 6         1.1280
+  330  bajar carga      1.133  -0.0075  4.5 [4.2, 4.7]       bajar 7, no pert. 7         1.1299
+  340  no perturbar     1.075  -0.0062  4.5 [4.2, 4.7]       no pert. 8, bajar 6         1.1313
+  350  bajar carga      1.046  -0.0051  4.5 [4.2, 4.7]       no pert. 7, bajar 7         1.1326
+  360  subir carga      0.942  -0.0042  4.5 [4.2, 4.7]       bajar 7, subir 7            1.1364
+  370  bajar carga      1.029  -0.0061  4.5 [4.2, 4.7]       bajar 9, no pert. 6         1.1330
+  380  bajar carga      0.952  -0.0083  4.5 [4.2, 4.7]       bajar 8, no pert. 7         1.1886
+  390  subir carga      0.873  -0.0109  4.5 [4.2, 4.7]       bajar 7, subir 7            1.2193
+  400  subir carga      0.951  -0.0212  4.5 [4.2, 4.7]       subir 8, bajar 6            1.1195
+  410  bajar carga      1.044  -0.0329  4.5 [4.2, 4.7]       bajar 5, no pert. 4         1.1057
+  420  subir carga      0.979  -0.0355  4.5 [4.2, 4.7]       subir 5, bajar 4            1.1059
+  430  bajar carga      1.040  -0.0344  4.5 [4.2, 4.7]       bajar 5, no pert. 4         1.1050
+  440  bajar carga      0.975  -0.0328  4.5 [4.2, 4.7]       bajar 5, gas-1% 4           1.1558
+  450  gas +1 %         0.898  -0.0322  4.5 [4.2, 4.7]       gas+1% 5, no pert. 5        1.2400
+  460  subir carga      0.906  -0.0396  4.5 [4.2, 4.7]       subir 11, bajar 6           1.1516
+  470  subir carga      1.003  -0.0513  4.5 [4.2, 4.7]       subir 9, no pert. 6         1.0703
+  480  subir carga      1.066  -0.0574  4.5 [4.2, 4.7]       no pert. 7, subir 7         1.0636
+  490  no perturbar     1.157  -0.0531  4.5 [4.2, 4.7]       bajar 7, no pert. 7         1.0664
+  500  bajar carga      1.164  -0.0444  4.5 [4.2, 4.7]       subir 7, bajar 7            1.0758
+  510  bajar carga      1.090  -0.0361  4.5 [4.2, 4.7]       no pert. 7, bajar 7         1.0853
+  520  subir carga      1.011  -0.0290  4.5 [4.2, 4.7]       subir 7, bajar 7            1.0992
+  530  bajar carga      1.083  -0.0233  4.5 [4.2, 4.7]       no pert. 7, bajar 7         1.1004
+  540  bajar carga      1.010  -0.0187  4.5 [4.2, 4.7]       subir 7, bajar 7            1.1126
+  550  subir carga      0.933  -0.0148  4.5 [4.2, 4.7]       subir 9, bajar 6            1.1489
+  560  subir carga      0.999  -0.0170  4.5 [4.2, 4.7]       subir 9, no pert. 6         1.1049
+  570  gas +1 %         1.097  -0.0202  4.5 [4.2, 4.7]       gas+1% 5, subir 4           1.0940
+  580  no perturbar     1.106  -0.0174  4.5 [4.2, 4.7]       bajar 7, no pert. 7         1.0964
+  590  no perturbar     1.103  -0.0123  4.5 [4.2, 4.7]       bajar 7, no pert. 7         1.1020

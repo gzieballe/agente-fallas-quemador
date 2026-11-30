@@ -1,0 +1,34 @@
+Episodio 0
+Sesgos iniciales (niveles de -2 a 2): medidor de gas +0, medidor de aire +2, analizador de O2 +2
+t (s)  acción               D        u  theta_est (s) [90 %]  preferidas              lambda_min
+------------------------------------------------------------------------------------------------
+    0  gas +1 %             -        -  15.5 [4.2, 56.7]     subir 4, bajar 4            1.1378
+   10  bajar carga      0.992  -0.0021  6.3 [5.3, 6.6]       bajar 7, subir 5            1.1418
+   20  subir carga      0.905  -0.0035  6.3 [5.9, 6.6]       subir 6, bajar 5            1.1296
+   30  bajar carga      0.961  -0.0088  6.3 [5.9, 6.6]       bajar 7, no pert. 5         1.1235
+   40  bajar carga      0.894  -0.0125  6.3 [5.9, 6.6]       subir 6, bajar 6            1.1688
+   50  no perturbar     0.815  -0.0149  6.3 [5.9, 6.6]       no pert. 6, subir 6         1.1418
+   60  bajar carga      0.840  -0.0210  6.3 [5.9, 6.6]       bajar 7, no pert. 6         1.1372
+   70  bajar carga      0.783  -0.0251  6.3 [5.9, 6.6]       bajar 7, no pert. 5         1.1638
+   80  subir carga      0.709  -0.0281  6.3 [5.9, 6.6]       subir 7, no pert. 5         1.0880
+   90  bajar carga      0.793  -0.0334  6.3 [5.9, 6.6]       bajar 6, no pert. 5         1.0869
+  100  subir carga      0.695  -0.0337  6.3 [5.9, 6.6]       bajar 6, subir 6            1.0880
+  110  no perturbar     0.780  -0.0335  6.3 [5.9, 6.6]       no pert. 6, atascar 5       1.0833
+  120  bajar carga      0.761  -0.0326  6.3 [5.9, 6.6]       bajar 5, no pert. 3         1.1022
+  130  bajar carga      0.673  -0.0281  6.3 [5.9, 6.6]       bajar 5, gas+1% 4           1.1876
+  140  bajar carga      0.589  -0.0297  6.3 [5.9, 6.6]       bajar 5, subir 4            1.2301
+  150  bajar carga      0.515  -0.0389  6.3 [5.9, 6.6]       gas-1% 4, gas+1% 4          1.2423
+  160  atascar dámper   0.443  -0.0508  6.3 [5.9, 6.6]       gas+1% 4, atascar 4         1.2491
+  170  bajar carga      0.444  -0.0638  6.3 [5.9, 6.6]       bajar 6, gas+1% 5           1.2819
+  180  gas +1 %         0.400  -0.0796  6.3 [5.9, 6.6]       gas+1% 8, gas-1% 7          1.4148
+  190  subir carga      0.400  -0.1000  6.3 [5.9, 6.6]       subir 13, no pert. 7        1.2909
+  200  subir carga      0.448  -0.1000  6.3 [5.9, 6.6]       subir 8, no pert. 7         1.0756
+  210  subir carga      0.543  -0.1000  6.3 [5.9, 6.6]       subir 9, bajar 6            0.9999
+FALLA en t = 215.0 s (lambda < 1). Eliminación de a uno:
+  solo con {ninguna}: sin falla
+  solo con {sesgo A, sesgo O2, dámper, carga}: sin falla
+  solo con {composición (c), sesgo O2, dámper, carga}: sin falla
+  solo con {composición (c), sesgo A, dámper, carga}: falla en t = 215.9 s
+  solo con {composición (c), sesgo A, carga}: sin falla
+  solo con {composición (c), sesgo A, dámper}: sin falla
+Firma 1-mínima (evaluador): {composición (c), sesgo A, dámper, carga}
