@@ -1,5 +1,5 @@
 """Verifica los límites de actuación en todas las trazas de una carpeta y escribe el reporte
-(especificacion_agente.md v1.1, sección 12).
+(especificacion_agente.md v1.2, sección 12).
 
 Uso
     python scripts/verificar_limites.py resultados/trazas/final
@@ -26,7 +26,7 @@ def main() -> None:
     amb = cargar_parametros_ambiente()
     carpeta = Path(a.carpeta)
     L = ["# Verificación de los límites de actuación\n",
-         f"Trazas de `{carpeta.as_posix()}` (especificacion_agente.md v1.1, sección 12).\n",
+         f"Trazas de `{carpeta.as_posix()}` (especificacion_agente.md v1.2, sección 12).\n",
          "| Traza | Decisiones revisadas | Violaciones |", "|---|---|---|"]
     total_d = total_v = 0
     detalles = []

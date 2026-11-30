@@ -1,4 +1,4 @@
-"""MCTS y búsqueda voraz (especificacion_agente.md v1.1, secciones 5 y 6; pruebas 1, 5 y 6 de la
+"""MCTS y búsqueda voraz (especificacion_agente.md v1.2, secciones 5 y 6; pruebas 1, 5 y 6 de la
 sección 17)."""
 
 import math

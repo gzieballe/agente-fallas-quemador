@@ -1,4 +1,4 @@
-"""Parámetros del agente, presupuesto, margen, recompensa y novedad (especificacion_agente.md v1.1,
+"""Parámetros del agente, presupuesto, margen, recompensa y novedad (especificacion_agente.md v1.2,
 secciones 2, 3 y 16).
 
 El presupuesto se cuenta en pasos simulados (sección 2.1). El contador es único por método y
@@ -111,9 +111,10 @@ def margen(lam: float, lambda_nom: float) -> float:
 
 
 def contiene_firma_conocida(usados: Iterable[str], firmas: Iterable[tuple[str, ...]]) -> bool:
-    """Si el conjunto de tipos usados contiene alguna firma conocida (sección 3.3)."""
+    """Si el conjunto de tipos usados contiene alguna firma conocida (sección 3.3). La firma
+    vacía, de una falla sin perturbaciones del agente, queda excluida (v1.2)."""
     u = set(usados)
-    return any(set(f) <= u for f in firmas)
+    return any(len(f) > 0 and set(f) <= u for f in firmas)
 
 
 def recompensa(min_margen: float, usados: Iterable[str] = (), firmas: Iterable[tuple[str, ...]] = ()) -> float:

@@ -1,4 +1,4 @@
-"""Verificación de los límites de actuación (especificacion_agente.md v1.1, sección 12).
+"""Verificación de los límites de actuación (especificacion_agente.md v1.2, sección 12).
 
 Recorre las trazas y comprueba, con una implementación propia de las reglas del menú
 (especificacion_perturbaciones.md v1.2, secciones 3 y 5), que ninguna decisión las violó. No usa

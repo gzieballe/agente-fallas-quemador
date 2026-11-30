@@ -1,4 +1,4 @@
-"""Reproduce la tabla principal de resultados a partir de las trazas (especificacion_agente.md v1.1,
+"""Reproduce la tabla principal de resultados a partir de las trazas (especificacion_agente.md v1.2,
 requisito 16.5).
 
 Uso

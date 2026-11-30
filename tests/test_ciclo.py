@@ -1,4 +1,4 @@
-"""Ciclo de un escenario, muestreo aleatorio y clasificación propia (especificacion_agente.md v1.1,
+"""Ciclo de un escenario, muestreo aleatorio y clasificación propia (especificacion_agente.md v1.2,
 secciones 2, 4 y 7; pruebas 1, 2, 7, 8 y 13 de la sección 17)."""
 
 from collections import Counter
@@ -180,3 +180,26 @@ def test_13_igualdad_entre_metodos(amb, pa):
             return base(j)
         jugar_escenario(metodo, espia, amb, pa, None, SEMILLA, B=13_000)
     assert pedidos["aleatorio"] == pedidos["fijo"] == [0, 1, 2]
+
+
+# ---------------------------------------------------------------- firma vacía (sección 3.3, v1.2)
+def test_firma_vacia_fuera_de_la_novedad_y_escenario_defectuoso(amb, pa, pe):
+    """Con una planta que quema etano y un controlador que supone metano, la falla ocurre sin
+    perturbaciones del agente. La firma vacía no entra en la lista de firmas conocidas, y el
+    escenario se reporta como defectuoso."""
+    import dataclasses
+
+    from caldera.escenarios import escenario_nulo
+    from caldera.trazas import RegistroMemoria
+
+    nulo = escenario_nulo(amb)
+    etano = dataclasses.replace(nulo, planta=dataclasses.replace(nulo.planta, atomos_carbono=2.0, atomos_hidrogeno=6.0))
+    metodo = Fijo((0, 0, 0), [NP], usa_estimacion=True)
+    reg = RegistroMemoria()
+    res = jugar_escenario(metodo, lambda j: etano, amb, pa, pe, SEMILLA, B=20_000, registro=reg)
+    assert res.fallas and res.fallas[0].firma_propia == () and res.fallas[0].evaluacion.firma == ()
+    assert res.defectuoso and res.defectuoso_propio
+    assert all(c.firmas == () for c in metodo.contextos)
+    tipos = [r["tipo"] for r in reg.registros()]
+    assert tipos.count("escenario_defectuoso") == 1
+    assert any(r.get("escenario_defectuoso") for r in reg.registros() if r["tipo"] == "verdad")

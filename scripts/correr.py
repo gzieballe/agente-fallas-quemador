@@ -1,4 +1,4 @@
-"""Corrida final y replicación (especificacion_agente.md v1.1, sección 8).
+"""Corrida final y replicación (especificacion_agente.md v1.2, sección 8).
 
 Uso
     python scripts/correr.py final [--procesos 2]          # 15 escenarios reservados, una sola vez
@@ -86,6 +86,7 @@ def trabajo(args):
             else f.evaluacion.plausibilidad._asdict(),
             "tiempo_atasco_falla": None if f.evaluacion is None else f.evaluacion.tiempo_atasco_falla,
         } for f in res.fallas],
+        "escenario_defectuoso": res.defectuoso,
         "presupuesto": res.presupuesto, "tiempos_s": res.tiempos, "tiempo_total_s": time.perf_counter() - t0,
     }
     ruta.with_name(ruta.name.replace(".jsonl.gz", ".json")).write_text(

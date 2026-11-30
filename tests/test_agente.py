@@ -1,4 +1,4 @@
-"""Parámetros, presupuesto, margen, recompensa y novedad (especificacion_agente.md v1.1, secciones 2
+"""Parámetros, presupuesto, margen, recompensa y novedad (especificacion_agente.md v1.2, secciones 2
 y 3; pruebas 3 y 4 de la sección 17)."""
 
 import math
@@ -21,7 +21,7 @@ def amb():
 
 def test_parametros_del_toml(amb):
     pa = cargar_parametros_agente(amb)
-    assert pa.presupuesto == 6_000_000 and pa.K == 6 and pa.J == 1
+    assert pa.presupuesto == 6_000_000 and pa.K == 20 and pa.J == 1
     assert pa.T_hor == 120.0 and pa.pasos_hor == 1200 and pa.pasos_accion_voraz == 100
     assert pa.C_p == pytest.approx(1 / math.sqrt(2), abs=1e-15)
 
@@ -84,9 +84,11 @@ def test_04_novedad():
     assert recompensa(-0.3, usados=("b_F", "b_M"), firmas=firmas) == 1.0
     # Sin falla la regla no se aplica, aunque los tipos contengan una firma.
     assert recompensa(0.5, usados=("c",), firmas=firmas) == pytest.approx(0.5)
-    # La firma vacía, de una falla sin perturbaciones, está contenida en cualquier conjunto.
-    assert contiene_firma_conocida((), [()])
-    assert recompensa(-0.1, usados=(), firmas=[()]) == 0.0
+    # La firma vacía, de una falla sin perturbaciones, queda fuera de la regla (v1.2).
+    assert not contiene_firma_conocida((), [()])
+    assert not contiene_firma_conocida(("c",), [(), ("b_M",)])
+    assert recompensa(-0.1, usados=(), firmas=[()]) == 1.0
+    assert recompensa(-0.1, usados=("c", "b_M"), firmas=[(), ("b_M",)]) == 0.0
 
 
 def test_ucb():

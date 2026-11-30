@@ -1,4 +1,4 @@
-"""Métodos de búsqueda (especificacion_agente.md v1.1, secciones 5, 6 y 7).
+"""Métodos de búsqueda (especificacion_agente.md v1.2, secciones 5, 6 y 7).
 
 Cada método recibe un Contexto (caldera.ciclo) y el generador de su flujo de semillas, y devuelve
 su elección y la justificación que va a la traza (sección 10.1). MCTS y la búsqueda voraz usan

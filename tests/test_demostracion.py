@@ -1,4 +1,4 @@
-"""Modo de demostración (especificacion_agente.md v1.1, sección 11). Prueba de humo con un
+"""Modo de demostración (especificacion_agente.md v1.2, sección 11). Prueba de humo con un
 escenario hecho a mano."""
 
 import subprocess

@@ -1,4 +1,4 @@
-"""Trazas (especificacion_agente.md v1.1, sección 10).
+"""Trazas (especificacion_agente.md v1.2, sección 10).
 
 Un archivo JSONL comprimido con gzip por método y escenario. Cada línea es un objeto con un campo
 "tipo". Los registros de decisión tienen cuatro partes, lo percibido, el estado interno, la

@@ -1,4 +1,4 @@
-"""Copia del simulador del agente (especificacion_agente.md v1.1, secciones 3 y 5)."""
+"""Copia del simulador del agente (especificacion_agente.md v1.2, secciones 3 y 5)."""
 
 import math
 

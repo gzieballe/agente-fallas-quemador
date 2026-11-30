@@ -1,4 +1,4 @@
-"""Verificador de límites (especificacion_agente.md v1.1, sección 12; prueba 12 de la sección 17)."""
+"""Verificador de límites (especificacion_agente.md v1.2, sección 12; prueba 12 de la sección 17)."""
 
 import copy
 

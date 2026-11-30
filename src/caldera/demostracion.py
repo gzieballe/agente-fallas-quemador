@@ -1,4 +1,4 @@
-"""Modo de demostración (especificacion_agente.md v1.1, sección 11).
+"""Modo de demostración (especificacion_agente.md v1.2, sección 11).
 
 Juega un episodio con un método y muestra en vivo una línea legible por decisión. Guarda lo
 necesario para la figura, el lambda_k real (del árbitro), el margen predicho por el método y su

@@ -1,4 +1,4 @@
-"""Pruebas de las hipótesis (especificacion_agente.md v1.1, sección 13; precisión 2.16 de
+"""Pruebas de las hipótesis (especificacion_agente.md v1.2, sección 13; precisión 2.16 de
 docs/cambios_respecto_al_avance.md).
 
 Detalles de cálculo decididos por Guillermo antes del congelamiento

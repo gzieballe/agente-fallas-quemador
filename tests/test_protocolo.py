@@ -1,5 +1,5 @@
 """Estadística de las hipótesis, tabla principal y protección del congelamiento
-(especificacion_agente.md v1.1, secciones 8, 9, 13 y requisito 16.5)."""
+(especificacion_agente.md v1.2, secciones 8, 9, 13 y requisito 16.5)."""
 
 import subprocess
 import sys

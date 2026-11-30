@@ -166,7 +166,7 @@ puntos_tau_H = 5
 puntos_tau_M = 8
 
 [agente]
-# Agente, líneas base y protocolo: especificacion_agente.md v1.1 (requisito 16.6).
+# Agente, líneas base y protocolo: especificacion_agente.md v1.2 (requisito 16.6).
 # Presupuesto por método y escenario [pasos simulados], sección 2: 1000 episodios completos de
 # 6000 pasos, como en el avance. Derivación: 1000 * 600 s / 0,1 s.
 presupuesto = 6000000
@@ -175,8 +175,8 @@ T_hor = 120.0
 # Constante de exploración de UCT, sección 5: valor teórico 1/sqrt(2) (Kocsis y Szepesvári, 2006).
 C_p = 0.7071067811865476
 # Simulaciones internas de MCTS por decisión, sección 8.2: fijo, sin ajuste (decisión de Guillermo
-# del 29 de noviembre de 2026, igual costo de planificación por decisión que J = 1).
-K = 6
+# del 29 de noviembre de 2026, especificación v1.2). La comparación es justa por el presupuesto total.
+K = 20
 # Simulaciones de la búsqueda voraz por acción, sección 8.2: fijo, sin ajuste.
 J = 1
 # Duración de la acción evaluada por la búsqueda voraz antes de "no perturbar" [s], sección 6.

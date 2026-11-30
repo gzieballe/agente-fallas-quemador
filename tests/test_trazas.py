@@ -1,4 +1,4 @@
-"""Información permitida, determinismo y trazas (especificacion_agente.md v1.1, secciones 10 y 16;
+"""Información permitida, determinismo y trazas (especificacion_agente.md v1.2, secciones 10 y 16;
 pruebas 9, 10 y 11 de la sección 17)."""
 
 import inspect

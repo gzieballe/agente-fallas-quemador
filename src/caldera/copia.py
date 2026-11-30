@@ -1,4 +1,4 @@
-"""Copia del simulador con la que planifica el agente (especificacion_agente.md v1.1, secciones 3, 5
+"""Copia del simulador con la que planifica el agente (especificacion_agente.md v1.2, secciones 3, 5
 y 6; especificacion_estimacion.md v1.1, sección 5).
 
 La copia usa la misma dinámica que la planta real (caldera.episodio.avanzar), pero con la planta de

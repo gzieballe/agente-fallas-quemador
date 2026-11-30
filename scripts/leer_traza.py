@@ -1,5 +1,5 @@
 """Convierte un episodio de una traza en texto legible, una línea por decisión
-(especificacion_agente.md v1.1, sección 10.4).
+(especificacion_agente.md v1.2, sección 10.4).
 
 Uso
     python scripts/leer_traza.py resultados/trazas/final/mcts_07.jsonl.gz --episodio 0

@@ -1,4 +1,4 @@
-"""Ciclo de un escenario con un presupuesto (especificacion_agente.md v1.1, secciones 2, 4 y 10).
+"""Ciclo de un escenario con un presupuesto (especificacion_agente.md v1.2, secciones 2, 4 y 10).
 
 Un método juega episodios reales del escenario, j = 0, 1, ..., con el ruido y la fluctuación del
 episodio j, hasta agotar el presupuesto B. MCTS y la búsqueda voraz estiman el estado, planifican
@@ -104,6 +104,8 @@ class ResultadoEscenario:
     fallas: list[FallaEncontrada] = field(default_factory=list)
     presupuesto: dict = field(default_factory=dict)
     tiempos: dict = field(default_factory=dict)
+    defectuoso: bool = False          # el evaluador encontró una falla sin perturbaciones del agente
+    defectuoso_propio: bool = False   # la clasificación propia obtuvo la firma vacía
 
     @property
     def firmas(self) -> list[tuple]:
@@ -330,14 +332,22 @@ def jugar_escenario(
                     finally:
                         tiempos.sumar("clasificacion_propia", time.perf_counter() - t0)
                     if firma_propia is not None:
-                        firmas.append(firma_propia)
                         anotar("firma_propia", {"episodio": j, "firma": list(firma_propia)})
+                        if firma_propia:
+                            firmas.append(firma_propia)
+                        elif not res.defectuoso_propio:
+                            # Firma vacía: fuera de la regla de novedad (sección 3.3, v1.2).
+                            res.defectuoso_propio = True
+                            anotar("escenario_defectuoso", {"episodio": j, "origen": "clasificacion_propia"})
                 evaluacion = None
                 if evaluar_fallas:
                     t0 = time.perf_counter()
                     evaluacion = evaluar(esc, amb, sesgos, aplicadas)
                     tiempos.sumar("evaluador", time.perf_counter() - t0)
                     anotar("verdad", {"episodio": j, "evaluacion": _evaluacion_a_dict(evaluacion)})
+                    if evaluacion.falla_sin_perturbaciones and not res.defectuoso:
+                        res.defectuoso = True
+                        anotar("verdad", {"episodio": j, "escenario_defectuoso": True})
                 res.fallas.append(FallaEncontrada(j, estado.paso_falla, pasos_hasta, firma_propia, evaluacion))
                 if agotado:
                     raise PresupuestoAgotado()
